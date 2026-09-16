@@ -22,7 +22,7 @@ Fechas: pendientes hasta conocer la fecha de entrega.
 | F0-3 | FFT e FFT inversa propias en JS | DSP | | [x] |
 | F0-4 | Pruebas de la FFT contra NumPy (7 pruebas pasan) | DSP | | [x] |
 | F0-5 | Escena base: señal en el tiempo, espectro en 3D e interferencia de 60 Hz | VIS | | [x] |
-| F0-6 | Subir el repositorio a GitHub e invitar al equipo | INT | | [ ] |
+| F0-6 | Subir el repositorio a GitHub (privado) e invitar al equipo | INT | | [~] |
 
 ## Fase 1 · Teoría e investigación
 
@@ -108,7 +108,7 @@ Las fases F1, F2 y F3-1 pueden avanzar al mismo tiempo.
 
 ## Próximas tareas sugeridas
 
-1. **F0-6** Subir el repositorio a GitHub.
+1. **F0-6** Invitar al equipo como colaboradores en GitHub.
 2. **F1-1 a F1-4** Teoría base (TEO).
 3. **F2-1 y F2-3** Mezcla de ruido y filtro de 60 Hz (DSP).
 4. **F3-1** Sistema de escenas (VIS).
