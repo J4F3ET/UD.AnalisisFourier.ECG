@@ -57,11 +57,11 @@ Fechas: pendientes hasta conocer la fecha de entrega.
 
 | ID | Tarea | Rol | Quién | Estado | Hecho cuando… |
 |---|---|---|---|---|---|
-| F3-1 | Sistema de escenas: navegación entre escenas, transiciones y panel de texto | VIS | | [ ] | Se puede avanzar y retroceder |
+| F3-1 | Sistema de escenas: navegación entre escenas, transiciones y panel de texto | VIS | | [x] | Se puede avanzar y retroceder |
 | F3-2 | **Escena 1** · Corazón o torso en 3D con electrodos y pulso que viaja | VIS | | [ ] | Modelo sincronizado con los latidos |
-| F3-3 | **Escena 2** · Señal con ruido y controles para cada tipo de ruido | VIS | | [ ] | Usa F2-1 |
-| F3-4 | **Escena 3** · Espectro 3D con las bandas de cada ruido señaladas | VIS | | [ ] | Evoluciona la escena base |
-| F3-5 | **Escena 4** · Activar los filtros y ver la señal y el espectro cambiar al mismo tiempo | VIS | | [ ] | Usa F2-3 a F2-6 |
+| F3-3 | **Escena 2** · Señal con ruido y controles para cada tipo de ruido | VIS | | [x] | Usa F2-1 |
+| F3-4 | **Escena 3** · Espectro 3D con las bandas de cada ruido señaladas | VIS | | [x] | Evoluciona la escena base |
+| F3-5 | **Escena 4** · Activar los filtros y ver la señal y el espectro cambiar al mismo tiempo | VIS | | [x] | Usa F2-3 a F2-6 |
 | F3-6 | **Escena 5** · Diagnóstico: frecuencia cardiaca, HRV y comparación entre 100 y 208 | VIS | | [ ] | Usa F2-7 a F2-9 |
 | F3-7 | Serie de Fourier animada con círculos que dibujan un latido (introducción) | VIS | | [ ] | Ajustar el número de términos cambia el dibujo |
 | F3-8 | Rendimiento estable a 60 fps en la laptop que se usará al exponer | VIS | | [ ] | Medido con el monitor de rendimiento |

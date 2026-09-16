@@ -1,74 +1,179 @@
-// Escena base: ECG en el dominio del tiempo (arriba) y su espectro en 3D (abajo).
+// Vista reutilizable: senal en el tiempo + espectro en 3D + bandas de frecuencia.
+// Sin renderer, camara ni bucle propios: las escenas la integran en su propia THREE.Scene.
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { amplitudeSpectrum } from "../dsp/fft.js";
 
 const WINDOW_SECONDS = 8;
 const MAX_FREQ = 100; // Hz mostrados en el espectro
 const WIDTH = 12; // ancho en unidades de escena
 const SPECTRUM_INTERVAL = 0.1; // s entre recalculos del espectro
+const MIN_BAND_WIDTH = 0.15;
+const BAR_HEIGHT_SCALE = 4;
+// Corrimiento horizontal para que el panel izquierdo (~300 px a 1366 px de ancho)
+// no tape las frecuencias bajas ni el inicio de la senal.
+const CONTENT_OFFSET_X = 2.5;
+const LABEL_HEIGHT_OFFSETS = { baseline: 0.9, muscle: 0.9, powerline: 1.7 };
 
-export function createSignalSpectrumScene(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+export const BANDS = [
+  { id: "baseline", label: "Línea base (< 0.5 Hz)", from: 0, to: 0.5, color: 0x7bd88f },
+  { id: "muscle", label: "Músculo (> 40 Hz)", from: 40, to: 100, color: 0xc792ea },
+  { id: "powerline", label: "Red eléctrica (60 Hz)", from: 59, to: 61, color: 0xffd166 },
+];
 
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x07090f);
-  scene.fog = new THREE.Fog(0x07090f, 18, 40);
+function freqToX(f) {
+  return (f / MAX_FREQ - 0.5) * WIDTH;
+}
 
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-  camera.position.set(0, 3, 16);
+function makeMarker() {
+  const geometry = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, BAR_HEIGHT_SCALE + 0.5, 0),
+  ]);
+  const material = new THREE.LineDashedMaterial({ color: 0xffd166, dashSize: 0.15, gapSize: 0.1 });
+  const line = new THREE.Line(geometry, material).computeLineDistances();
+  line.position.x = freqToX(60);
+  return line;
+}
 
-  const controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = true;
-  controls.target.set(0, 0.5, 0);
+function makeLabelSprite(text, color) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 64;
+  const drawCtx = canvas.getContext("2d");
+  drawCtx.font = "28px sans-serif";
+  drawCtx.fillStyle = `#${color.toString(16).padStart(6, "0")}`;
+  drawCtx.textAlign = "center";
+  drawCtx.textBaseline = "middle";
+  drawCtx.fillText(text, canvas.width / 2, canvas.height / 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set(3, 0.75, 1);
+  return sprite;
+}
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.4));
-  const light = new THREE.DirectionalLight(0xffffff, 1.2);
-  light.position.set(5, 10, 8);
-  scene.add(light);
+function bandExtents(band) {
+  let x1 = freqToX(band.from);
+  let x2 = freqToX(band.to);
+  if (x2 - x1 < MIN_BAND_WIDTH) {
+    const center = (x1 + x2) / 2;
+    x1 = center - MIN_BAND_WIDTH / 2;
+    x2 = center + MIN_BAND_WIDTH / 2;
+  }
+  return { width: x2 - x1, center: (x1 + x2) / 2 };
+}
 
-  const grid = new THREE.GridHelper(WIDTH, 24, 0x2a3350, 0x161b2b);
-  grid.position.y = -2;
-  scene.add(grid);
+function makeLine(n, color, opacity) {
+  const positions = new Float32Array(n * 3);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
+  return new THREE.Line(geometry, material);
+}
 
-  // --- Senal en el tiempo ---
+function updateLinePositions(line, seg) {
+  const pos = line.geometry.attributes.position;
+  for (let i = 0; i < seg.length; i++) {
+    pos.setXYZ(i, (i / (seg.length - 1) - 0.5) * WIDTH, seg[i] * 1.5, 0);
+  }
+  pos.needsUpdate = true;
+}
+
+export function createSignalSpectrumView({ showBands = false, showSecondary = false } = {}) {
+  const group = new THREE.Group();
+  group.position.x = CONTENT_OFFSET_X;
+
   const signalGroup = new THREE.Group();
   signalGroup.position.set(0, 2.5, 0);
-  scene.add(signalGroup);
-  let signalLine = null;
+  group.add(signalGroup);
 
-  // --- Espectro: una barra por bin ---
   const spectrumGroup = new THREE.Group();
   spectrumGroup.position.set(0, -2, 2);
-  scene.add(spectrumGroup);
-  let bars = null;
-  let barCount = 0;
+  group.add(spectrumGroup);
 
   const marker = makeMarker();
   spectrumGroup.add(marker);
 
-  let data = null;
-  let powerline = false;
+  const bandsGroup = new THREE.Group();
+  bandsGroup.visible = showBands;
+  spectrumGroup.add(bandsGroup);
+  const bandMeshes = [];
+  const bandSprites = [];
+  for (const band of BANDS) {
+    const { width, center } = bandExtents(band);
+    const geometry = new THREE.PlaneGeometry(width, BAR_HEIGHT_SCALE + 0.5);
+    const material = new THREE.MeshBasicMaterial({
+      color: band.color,
+      transparent: true,
+      opacity: 0.18,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(center, (BAR_HEIGHT_SCALE + 0.5) / 2, -0.3);
+    bandsGroup.add(mesh);
+    bandMeshes.push(mesh);
+
+    const sprite = makeLabelSprite(band.label, band.color);
+    const labelHeight = LABEL_HEIGHT_OFFSETS[band.id] ?? 0.9;
+    sprite.position.set(center, BAR_HEIGHT_SCALE + labelHeight, -0.3);
+    bandsGroup.add(sprite);
+    bandSprites.push(sprite);
+  }
+
+  let signalLine = null;
+  let secondaryLine = null;
+  let bars = null;
+  let barCount = 0;
+
+  let primary = null;
+  let secondary = null;
+  let fs = 0;
+  let windowSamples = 0;
+  let segment = null;
+  let secondarySegment = null;
+
   let elapsed = 0;
   let sinceSpectrum = SPECTRUM_INTERVAL;
-  let onStats = () => {};
+  let onStatsFn = () => {};
 
-  function setRecord(record) {
-    data = record;
-    elapsed = 0;
-    const windowSamples = Math.floor(WINDOW_SECONDS * record.fs);
+  const dummy = new THREE.Object3D();
 
-    if (signalLine) signalGroup.remove(signalLine);
-    const positions = new Float32Array(windowSamples * 3);
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    signalLine = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: 0xff4d6d }));
+  function rebuildBuffers(newFs) {
+    fs = newFs;
+    windowSamples = Math.floor(WINDOW_SECONDS * fs);
+    segment = new Float64Array(windowSamples);
+    secondarySegment = new Float64Array(windowSamples);
+
+    if (signalLine) {
+      signalGroup.remove(signalLine);
+      signalLine.geometry.dispose();
+      signalLine.material.dispose();
+    }
+    signalLine = makeLine(windowSamples, 0xff4d6d, 1);
     signalGroup.add(signalLine);
 
-    const { freqs } = amplitudeSpectrum(new Float64Array(windowSamples), record.fs);
+    if (secondaryLine) {
+      signalGroup.remove(secondaryLine);
+      secondaryLine.geometry.dispose();
+      secondaryLine.material.dispose();
+      secondaryLine = null;
+    }
+    if (showSecondary) {
+      secondaryLine = makeLine(windowSamples, 0x5a6275, 0.6);
+      secondaryLine.position.z = -0.05;
+      secondaryLine.visible = false;
+      signalGroup.add(secondaryLine);
+    }
+
+    const { freqs } = amplitudeSpectrum(new Float64Array(windowSamples), fs);
     barCount = freqs.findIndex((f) => f > MAX_FREQ);
-    if (bars) spectrumGroup.remove(bars);
+    if (barCount < 0) barCount = freqs.length;
+
+    if (bars) {
+      spectrumGroup.remove(bars);
+      bars.geometry.dispose();
+      bars.material.dispose();
+    }
     const barWidth = (WIDTH / barCount) * 0.8;
     bars = new THREE.InstancedMesh(
       new THREE.BoxGeometry(barWidth, 1, barWidth * 4),
@@ -76,106 +181,124 @@ export function createSignalSpectrumScene(canvas) {
       barCount,
     );
     spectrumGroup.add(bars);
-    marker.position.x = freqToX(60);
   }
 
-  function setPowerline(enabled) {
-    powerline = enabled;
+  function setSignal(nextPrimary, nextFs, nextSecondary = null) {
+    primary = nextPrimary;
+    secondary = nextSecondary;
+    if (nextFs !== fs) rebuildBuffers(nextFs);
+    if (secondaryLine) secondaryLine.visible = showSecondary && !!secondary;
   }
 
-  function currentWindow() {
-    const fs = data.fs;
-    const windowSamples = Math.floor(WINDOW_SECONDS * fs);
-    const maxStart = data.samples.length - windowSamples;
-    const start = Math.floor(elapsed * fs) % maxStart;
-    const out = new Float64Array(windowSamples);
+  function fillSegment(source, target, start) {
     let mean = 0;
     for (let i = 0; i < windowSamples; i++) {
-      let v = data.samples[start + i];
-      if (powerline) v += 0.3 * Math.sin((2 * Math.PI * 60 * (start + i)) / fs);
-      out[i] = v;
+      const v = source[start + i];
+      target[i] = v;
       mean += v;
     }
     mean /= windowSamples;
-    for (let i = 0; i < windowSamples; i++) out[i] -= mean; // quitar componente DC
-    return out;
+    for (let i = 0; i < windowSamples; i++) target[i] -= mean;
   }
 
-  function updateSignal(window) {
-    const pos = signalLine.geometry.attributes.position;
-    for (let i = 0; i < window.length; i++) {
-      pos.setXYZ(i, (i / (window.length - 1) - 0.5) * WIDTH, window[i] * 1.5, 0);
-    }
-    pos.needsUpdate = true;
-  }
-
-  const dummy = new THREE.Object3D();
-  function updateSpectrum(window) {
-    const { freqs, amps, resolution } = amplitudeSpectrum(window, data.fs);
-    let max = 1e-9;
-    let peak = 1;
-    for (let k = 1; k < barCount; k++) {
-      if (amps[k] > max) {
-        max = amps[k];
-        peak = k;
+  function updateSpectrum(start) {
+    const { freqs, amps, resolution } = amplitudeSpectrum(segment, fs, { window: "hann" });
+    let barMax = 1e-9;
+    let peakHz = 0;
+    let peakAmp = 0;
+    let hrPeakHz = 0;
+    let hrPeakAmp = -1;
+    let amp60 = 0;
+    for (let k = 0; k < barCount; k++) {
+      const f = freqs[k];
+      const a = amps[k];
+      if (a > barMax) barMax = a;
+      if (f >= 0.5 && f <= 100 && a > peakAmp) {
+        peakAmp = a;
+        peakHz = f;
       }
+      if (f >= 0.7 && f <= 3 && a > hrPeakAmp) {
+        hrPeakAmp = a;
+        hrPeakHz = f;
+      }
+      if (f >= 59 && f <= 61 && a > amp60) amp60 = a;
     }
     for (let k = 0; k < barCount; k++) {
-      const h = Math.max((amps[k] / max) * 4, 0.001);
+      const h = Math.max((amps[k] / barMax) * BAR_HEIGHT_SCALE, 0.001);
       dummy.position.set(freqToX(freqs[k]), h / 2, 0);
       dummy.scale.set(1, h, 1);
       dummy.updateMatrix();
       bars.setMatrixAt(k, dummy.matrix);
     }
     bars.instanceMatrix.needsUpdate = true;
-    onStats({ peakHz: freqs[peak], resolution });
+
+    onStatsFn({
+      peakHz,
+      peakAmp,
+      hrPeakHz,
+      amp60,
+      resolution,
+      segmentStartSec: start / fs,
+    });
   }
 
-  function freqToX(f) {
-    return (f / MAX_FREQ - 0.5) * WIDTH;
-  }
+  function update(dt) {
+    if (!primary || !fs) return;
+    elapsed += dt;
+    const len = primary.length;
+    const range = len - 2 * fs - windowSamples;
+    const start = fs + (Math.floor(elapsed * fs) % range);
 
-  function resize() {
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-  }
-  window.addEventListener("resize", resize);
-  resize();
+    fillSegment(primary, segment, start);
+    updateLinePositions(signalLine, segment);
 
-  const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => {
-    const dt = clock.getDelta();
-    if (data) {
-      elapsed += dt;
-      sinceSpectrum += dt;
-      const win = currentWindow();
-      updateSignal(win);
-      if (sinceSpectrum >= SPECTRUM_INTERVAL) {
-        updateSpectrum(win);
-        sinceSpectrum = 0;
-      }
+    if (secondary && secondaryLine) {
+      fillSegment(secondary, secondarySegment, start);
+      updateLinePositions(secondaryLine, secondarySegment);
     }
-    controls.update();
-    renderer.render(scene, camera);
-  });
+
+    sinceSpectrum += dt;
+    if (sinceSpectrum >= SPECTRUM_INTERVAL) {
+      updateSpectrum(start);
+      sinceSpectrum = 0;
+    }
+  }
+
+  function dispose() {
+    if (signalLine) {
+      signalLine.geometry.dispose();
+      signalLine.material.dispose();
+    }
+    if (secondaryLine) {
+      secondaryLine.geometry.dispose();
+      secondaryLine.material.dispose();
+    }
+    if (bars) {
+      bars.geometry.dispose();
+      bars.material.dispose();
+    }
+    marker.geometry.dispose();
+    marker.material.dispose();
+    for (const mesh of bandMeshes) {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+    for (const sprite of bandSprites) {
+      sprite.material.map.dispose();
+      sprite.material.dispose();
+    }
+  }
 
   return {
-    setRecord,
-    setPowerline,
-    onStats: (fn) => (onStats = fn),
+    group,
+    setSignal,
+    update,
+    onStats: (fn) => {
+      onStatsFn = fn;
+    },
+    setBandsVisible: (visible) => {
+      bandsGroup.visible = visible;
+    },
+    dispose,
   };
-}
-
-function makeMarker() {
-  const geometry = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0, 4.5, 0),
-  ]);
-  return new THREE.Line(
-    geometry,
-    new THREE.LineDashedMaterial({ color: 0xffd166, dashSize: 0.15, gapSize: 0.1 }),
-  ).computeLineDistances();
 }

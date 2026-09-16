@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Del latido al espectro</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❤️</text></svg>"
+    />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -18,11 +22,18 @@
           <option value="208">208 · arritmia</option>
         </select>
       </label>
-      <label class="check">
-        <input type="checkbox" id="powerline" />
-        Añadir interferencia de 60 Hz
-      </label>
+
+      <p id="scene-counter" class="scene-counter">1 / 3</p>
+      <h2 id="scene-title"></h2>
+      <p id="scene-text" class="scene-text"></p>
+      <div id="scene-controls" class="scene-controls"></div>
+
       <p id="info" class="info">Cargando datos…</p>
+
+      <nav class="nav-buttons">
+        <button id="prev" type="button">← Anterior</button>
+        <button id="next" type="button">Siguiente →</button>
+      </nav>
     </aside>
     <script type="module" src="/src/main.js"></script>
   </body>

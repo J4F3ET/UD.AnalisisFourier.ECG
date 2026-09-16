@@ -1,43 +1,130 @@
-import { createSignalSpectrumScene } from "./scenes/signalSpectrumScene.js";
+import { createSceneManager } from "./scenes/sceneManager.js";
+import { createDataStore, defaultControls, GAIN_LIMITS, buildSignal } from "./pipeline.js";
+import { createNoiseScene } from "./scenes/noiseScene.js";
+import { createSpectrumScene } from "./scenes/spectrumScene.js";
+import { createFiltersScene } from "./scenes/filtersScene.js";
 
 const canvas = document.getElementById("scene");
 const recordSelect = document.getElementById("record");
-const powerlineCheck = document.getElementById("powerline");
-const info = document.getElementById("info");
+const titleEl = document.getElementById("scene-title");
+const textEl = document.getElementById("scene-text");
+const counterEl = document.getElementById("scene-counter");
+const controlsEl = document.getElementById("scene-controls");
+const statsEl = document.getElementById("info");
+const prevBtn = document.getElementById("prev");
+const nextBtn = document.getElementById("next");
 
-const view = createSignalSpectrumScene(canvas);
+const store = createDataStore(import.meta.env.BASE_URL);
 const cache = new Map();
-let current = null;
+const state = { recordName: "100", controls: defaultControls() };
 
-async function loadRecord(name) {
-  if (!cache.has(name)) {
-    const res = await fetch(`${import.meta.env.BASE_URL}data/${name}.json`);
-    if (!res.ok) throw new Error(`No se encontró data/${name}.json. Ejecuta data/export_records.py`);
-    cache.set(name, await res.json());
-  }
-  return cache.get(name);
-}
+const records = new Map();
+let noises = null;
+let rebuildScheduled = false;
+let lastBuildMs = 0;
 
-async function selectRecord(name) {
-  info.textContent = "Cargando datos…";
-  try {
-    current = await loadRecord(name);
-    view.setRecord(current);
-  } catch (err) {
-    info.textContent = err.message;
-  }
-}
+const actions = {
+  setGain(name, value) {
+    const limit = GAIN_LIMITS[name];
+    state.controls.gains[name] = Math.max(0, Math.min(limit, value));
+    scheduleRebuild();
+  },
+  setFilter(name, enabled) {
+    state.controls.filters[name] = !!enabled;
+    scheduleRebuild();
+  },
+  setRecord(name) {
+    state.recordName = name;
+    scheduleRebuild();
+  },
+  getState() {
+    return {
+      recordName: state.recordName,
+      controls: {
+        gains: { ...state.controls.gains },
+        filters: { ...state.controls.filters },
+      },
+    };
+  },
+};
 
-view.onStats(({ peakHz, resolution }) => {
-  info.textContent =
-    `${current.description}\n` +
-    `Muestreo: ${current.fs} Hz · Nyquist: ${current.fs / 2} Hz\n` +
-    `Resolución: ${resolution.toFixed(3)} Hz\n` +
-    `Pico dominante: ${peakHz.toFixed(2)} Hz\n` +
-    `Línea amarilla: 60 Hz`;
+const manager = createSceneManager({
+  canvas,
+  titleEl,
+  textEl,
+  counterEl,
+  controlsEl,
+  statsEl,
+  prevBtn,
+  nextBtn,
+  actions,
 });
 
-recordSelect.addEventListener("change", () => selectRecord(recordSelect.value));
-powerlineCheck.addEventListener("change", () => view.setPowerline(powerlineCheck.checked));
+manager.add(createNoiseScene());
+manager.add(createSpectrumScene());
+manager.add(createFiltersScene());
 
-selectRecord(recordSelect.value);
+function scheduleRebuild() {
+  if (rebuildScheduled) return;
+  rebuildScheduled = true;
+  requestAnimationFrame(() => {
+    rebuildScheduled = false;
+    rebuild();
+  });
+}
+
+async function ensureRecord(name) {
+  if (!records.has(name)) {
+    records.set(name, await store.loadRecord(name));
+  }
+  return records.get(name);
+}
+
+async function rebuild() {
+  try {
+    const record = await ensureRecord(state.recordName);
+    if (!noises) noises = await store.loadNoises();
+    if (record.name !== state.recordName) return;
+
+    const start = performance.now();
+    const built = buildSignal(record, noises, state.controls, cache);
+    lastBuildMs = performance.now() - start;
+
+    manager.broadcast({
+      record: { name: record.name, description: record.description, fs: record.fs },
+      controls: {
+        gains: { ...state.controls.gains },
+        filters: { ...state.controls.filters },
+      },
+      noisy: built.noisy,
+      filtered: built.filtered,
+      snr: built.snr,
+      filtersActive: built.filtersActive,
+    });
+  } catch (err) {
+    statsEl.textContent = err.message;
+  }
+}
+
+recordSelect.addEventListener("change", () => actions.setRecord(recordSelect.value));
+
+async function start() {
+  try {
+    await Promise.all([ensureRecord(state.recordName), store.loadNoises().then((n) => (noises = n))]);
+    await rebuild();
+    manager.start(0);
+  } catch (err) {
+    statsEl.textContent = err.message;
+  }
+}
+
+start();
+
+if (import.meta.env.DEV) {
+  window.__ecg = {
+    actions,
+    manager,
+    stats: () => manager.current()?.getStats() ?? null,
+    lastBuildMs: () => lastBuildMs,
+  };
+}
