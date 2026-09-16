@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Del latido al espectro</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <aside class="panel">
+      <h1>Del latido al espectro</h1>
+      <p class="subtitle">Análisis de Fourier aplicado al ECG</p>
+      <label>
+        Registro
+        <select id="record">
+          <option value="100">100 · ritmo normal</option>
+          <option value="208">208 · arritmia</option>
+        </select>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="powerline" />
+        Añadir interferencia de 60 Hz
+      </label>
+      <p id="info" class="info">Cargando datos…</p>
+    </aside>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
