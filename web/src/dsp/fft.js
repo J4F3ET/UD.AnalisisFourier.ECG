@@ -2,6 +2,8 @@
 // Complejidad O(N log N). N debe ser potencia de 2.
 // Convencion igual a NumPy: fft sin escalar, ifft escalada por 1/N.
 
+import { hann } from "./windows.js";
+
 export function isPowerOfTwo(n) {
   return n > 0 && (n & (n - 1)) === 0;
 }
@@ -76,11 +78,26 @@ export function ifft(re, im) {
 // Espectro de amplitud de un solo lado.
 // Rellena con ceros hasta potencia de 2. Devuelve frecuencias en Hz y amplitudes
 // en las mismas unidades de la senal (una senoide de amplitud A da un pico ~A).
-export function amplitudeSpectrum(signal, fs) {
+export function amplitudeSpectrum(signal, fs, options = {}) {
+  const windowType = options.window ?? "none";
+  if (windowType !== "none" && windowType !== "hann") {
+    throw new Error(`options.window invalido: ${windowType}`);
+  }
+
   const n = nextPowerOfTwo(signal.length);
   const re = new Float64Array(n);
   const im = new Float64Array(n);
-  re.set(signal);
+
+  let normSum = signal.length;
+  if (windowType === "hann") {
+    const w = hann(signal.length);
+    normSum = 0;
+    for (let i = 0; i < w.length; i++) normSum += w[i];
+    for (let i = 0; i < signal.length; i++) re[i] = signal[i] * w[i];
+  } else {
+    re.set(signal);
+  }
+
   fft(re, im);
 
   const bins = n / 2;
@@ -88,7 +105,7 @@ export function amplitudeSpectrum(signal, fs) {
   const amps = new Float64Array(bins);
   for (let k = 0; k < bins; k++) {
     freqs[k] = (k * fs) / n;
-    const scale = k === 0 ? 1 / signal.length : 2 / signal.length;
+    const scale = k === 0 ? 1 / normSum : 2 / normSum;
     amps[k] = Math.hypot(re[k], im[k]) * scale;
   }
   return { freqs, amps, resolution: fs / n };
