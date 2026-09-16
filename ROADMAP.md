@@ -43,10 +43,10 @@ Fechas: pendientes hasta conocer la fecha de entrega.
 |---|---|---|---|---|---|
 | F2-1 | Mezclar el ECG con ruido real (`bw`, `ma`, `em`) y con 60 Hz, con la intensidad ajustable | DSP | | [x] | Función en `web/src/dsp/noise.js` con pruebas |
 | F2-2 | Ventana de Hann | DSP | | [x] | Prueba que muestra menos fuga espectral |
-| F2-3 | Filtro que elimina solo los 60 Hz, aplicado sobre el espectro | DSP | | [ ] | El pico de 60 Hz baja más de 95 % |
-| F2-4 | Filtro que quita las frecuencias bajas (< 0.5 Hz) | DSP | | [ ] | La línea base queda plana con `bw` |
-| F2-5 | Filtro que quita las frecuencias altas (> 40 Hz) | DSP | | [ ] | El ruido `ma` se reduce visiblemente |
-| F2-6 | Medir la mejora: relación señal/ruido antes y después de filtrar | DSP | | [ ] | Número mostrado para cada filtro |
+| F2-3 | Filtro que elimina solo los 60 Hz, aplicado sobre el espectro | DSP | | [x] | El pico de 60 Hz baja más de 95 % |
+| F2-4 | Filtro que quita las frecuencias bajas (< 0.5 Hz) | DSP | | [x] | La línea base queda plana con `bw` |
+| F2-5 | Filtro que quita las frecuencias altas (> 40 Hz) | DSP | | [x] | El ruido `ma` se reduce visiblemente |
+| F2-6 | Medir la mejora: relación señal/ruido antes y después de filtrar | DSP | | [x] | Número mostrado para cada filtro |
 | F2-7 | Detector de latidos (picos R) | DSP | | [ ] | Acierta más de 95 % en el registro 100 frente a las anotaciones |
 | F2-8 | Frecuencia cardiaca a partir de los latidos y del pico del espectro | DSP | | [ ] | Ambos métodos coinciden con un margen de ±3 lpm |
 | F2-9 | HRV: intervalos entre latidos, espectro y relación entre las bandas baja y alta | DSP | | [ ] | Valores de los registros 100 y 208 |
