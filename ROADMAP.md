@@ -50,7 +50,7 @@ Fechas: pendientes hasta conocer la fecha de entrega.
 | F2-7 | Detector de latidos (picos R) | DSP | | [x] | Acierta más de 95 % en el registro 100 frente a las anotaciones |
 | F2-8 | Frecuencia cardiaca a partir de los latidos y del pico del espectro | DSP | | [x] | Ambos métodos coinciden con un margen de ±3 lpm |
 | F2-9 | HRV: intervalos entre latidos, espectro y relación entre las bandas baja y alta | DSP | | [x] | Valores de los registros 100 y 208 |
-| F2-10 | Comprobar filtros y HRV en Python con `scipy` | DSP | | [ ] | Script `data/validate_dsp.py` |
+| F2-10 | Comprobar filtros y HRV en Python con `scipy` | DSP | | [x] | Script `data/validate_dsp.py` |
 | F2-11 | (Opcional) Comparar con un filtro IIR clásico | DSP | | [ ] | Tabla comparativa |
 
 ## Fase 3 · Visualización (Three.js)

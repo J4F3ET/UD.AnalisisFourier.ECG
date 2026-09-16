@@ -1,0 +1,221 @@
+{
+  "generatedBy": "web/scripts/export_results.mjs",
+  "fs": 360,
+  "edgeMarginSamples": 360,
+  "scenarios": {
+    "notch": {
+      "gains": {
+        "powerline": 0.3
+      },
+      "filters": {
+        "notch": true
+      }
+    },
+    "highpass": {
+      "gains": {
+        "bw": 1
+      },
+      "filters": {
+        "highpass": true
+      }
+    },
+    "lowpass": {
+      "gains": {
+        "ma": 1
+      },
+      "filters": {
+        "lowpass": true
+      }
+    },
+    "all": {
+      "gains": {
+        "bw": 1,
+        "ma": 1,
+        "em": 1,
+        "powerline": 0.3
+      },
+      "filters": {
+        "notch": true,
+        "highpass": true,
+        "lowpass": true
+      }
+    }
+  },
+  "filterParams": {
+    "notch": {
+      "f0": 60,
+      "halfWidth": 0.5,
+      "transition": 0.5
+    },
+    "highpass": {
+      "fc": 0.5,
+      "transition": 0.3
+    },
+    "lowpass": {
+      "fc": 40,
+      "transition": 5
+    }
+  },
+  "hrvParams": {
+    "interpFs": 4,
+    "window": "hann-symmetric",
+    "lf": [
+      0.04,
+      0.15
+    ],
+    "hf": [
+      0.15,
+      0.4
+    ]
+  },
+  "records": {
+    "100": {
+      "snr": {
+        "notch": {
+          "full": {
+            "before": 4.672359239846106,
+            "after": 37.522841737898986
+          },
+          "interior": {
+            "before": 4.6783981466011335,
+            "after": 57.24030046148603
+          }
+        },
+        "highpass": {
+          "full": {
+            "before": -11.008071069009892,
+            "after": 12.149878483032218
+          },
+          "interior": {
+            "before": -11.004323330591326,
+            "after": 12.149181282374917
+          }
+        },
+        "lowpass": {
+          "full": {
+            "before": 5.809915730007839,
+            "after": 6.0093738565748644
+          },
+          "interior": {
+            "before": 5.843739011414614,
+            "after": 6.043975923610242
+          }
+        },
+        "all": {
+          "full": {
+            "before": -14.600550465461176,
+            "after": -5.355353449232185
+          },
+          "interior": {
+            "before": -14.5885827946522,
+            "after": -5.350703961157893
+          }
+        }
+      },
+      "detector": {
+        "tp": 371,
+        "fp": 0,
+        "fn": 0,
+        "sensitivity": 1,
+        "ppv": 1
+      },
+      "heartRate": {
+        "peaks": 74.22680412371133,
+        "spectrum": 74.15771484375
+      },
+      "hrvAnnotations": {
+        "count": 362,
+        "sdnn": 25.37210061774106,
+        "rmssd": 25.963364634345993,
+        "lf": 16.1796134566095,
+        "hf": 444.92643514954244,
+        "lfHf": 0.036364693527754614,
+        "beatsUsed": 367,
+        "nInterp": 1194,
+        "nfft": 2048
+      },
+      "hrvDetector": {
+        "count": 364,
+        "sdnn": 27.52341837400616,
+        "rmssd": 30.092563160730563,
+        "lf": 40.496069548397394,
+        "hf": 513.1576293640155,
+        "lfHf": 0.07891545839157921
+      }
+    },
+    "208": {
+      "snr": {
+        "notch": {
+          "full": {
+            "before": 7.024772852599338,
+            "after": 39.85199651028969
+          },
+          "interior": {
+            "before": 7.02636453234681,
+            "after": 59.56546266174585
+          }
+        },
+        "highpass": {
+          "full": {
+            "before": -2.1523569188808676,
+            "after": 20.237491844965326
+          },
+          "interior": {
+            "before": -2.1370008762070962,
+            "after": 20.23470920451873
+          }
+        },
+        "lowpass": {
+          "full": {
+            "before": 8.156498652700078,
+            "after": 8.348807922606113
+          },
+          "interior": {
+            "before": 8.186570363615363,
+            "after": 8.379430861525002
+          }
+        },
+        "all": {
+          "full": {
+            "before": -6.079254948714433,
+            "after": 2.8177994414356426
+          },
+          "interior": {
+            "before": -6.06084568069019,
+            "after": 2.820523315471704
+          }
+        }
+      },
+      "detector": {
+        "tp": 498,
+        "fp": 0,
+        "fn": 20,
+        "sensitivity": 0.9613899613899614,
+        "ppv": 1
+      },
+      "heartRate": {
+        "peaks": 105.88235294117648,
+        "spectrum": 132.82470703125
+      },
+      "hrvAnnotations": {
+        "count": 129,
+        "sdnn": 30.46982261320848,
+        "rmssd": 33.22102027740275,
+        "lf": 227.10782136814547,
+        "hf": 63.563930536318246,
+        "lfHf": 3.572903995267943,
+        "beatsUsed": 209,
+        "nInterp": 1118,
+        "nfft": 2048
+      },
+      "hrvDetector": {
+        "count": 365,
+        "sdnn": 52.952038467219595,
+        "rmssd": 73.48213064836595,
+        "lf": 502.767057367297,
+        "hf": 621.1250398255403,
+        "lfHf": 0.8094458041950985
+      }
+    }
+  }
+}
