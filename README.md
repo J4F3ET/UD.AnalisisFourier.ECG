@@ -19,6 +19,12 @@ web/                      Aplicación (Vite + Three.js)
 docs/                     Teoría, investigación y referencias
 ```
 
+## Aplicación publicada
+
+https://j4f3et.github.io/UD.AnalisisFourier.ECG/ (se despliega solo con cada push a `main`, vía GitHub Actions).
+
+> La medición de 60 fps reales (F3-8) sigue pendiente y debe hacerse en la laptop de la exposición, no en este despliegue.
+
 ## Ejecutar la aplicación
 
 Requiere Node.js 20 o superior.
