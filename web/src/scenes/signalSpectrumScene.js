@@ -37,7 +37,7 @@ function makeMarker() {
 
 function makeLabelSprite(text, color) {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
+  canvas.width = 384;
   canvas.height = 64;
   const drawCtx = canvas.getContext("2d");
   drawCtx.font = "28px sans-serif";
@@ -46,9 +46,11 @@ function makeLabelSprite(text, color) {
   drawCtx.textBaseline = "middle";
   drawCtx.fillText(text, canvas.width / 2, canvas.height / 2);
   const texture = new THREE.CanvasTexture(canvas);
-  const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
+  // depthTest apagado + renderOrder alto: la linea de la senal no tapa el texto.
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(3, 0.75, 1);
+  sprite.renderOrder = 10;
+  sprite.scale.set(4.5, 0.75, 1);
   return sprite;
 }
 
@@ -115,7 +117,9 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
 
     const sprite = makeLabelSprite(band.label, band.color);
     const labelHeight = LABEL_HEIGHT_OFFSETS[band.id] ?? 0.9;
-    sprite.position.set(center, BAR_HEIGHT_SCALE + labelHeight, -0.3);
+    // La banda de linea base esta en el borde izquierdo: el rotulo se alinea a su inicio.
+    const labelX = band.id === "baseline" ? center + 2.2 : center;
+    sprite.position.set(labelX, BAR_HEIGHT_SCALE + labelHeight, -0.3);
     bandsGroup.add(sprite);
     bandSprites.push(sprite);
   }
