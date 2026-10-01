@@ -4,6 +4,8 @@ import { createNoiseScene } from "./scenes/noiseScene.js";
 import { createSpectrumScene } from "./scenes/spectrumScene.js";
 import { createFiltersScene } from "./scenes/filtersScene.js";
 import { createDiagnosisScene } from "./scenes/diagnosisScene.js";
+import { createHeartScene } from "./scenes/heartScene.js";
+import { createFourierSeriesScene } from "./scenes/fourierSeriesScene.js";
 import { analyzeRecord } from "./analysis.js";
 
 const RECORD_NAMES = ["100", "208"];
@@ -64,6 +66,8 @@ const manager = createSceneManager({
   actions,
 });
 
+manager.add(createHeartScene());
+manager.add(createFourierSeriesScene());
 manager.add(createNoiseScene());
 manager.add(createSpectrumScene());
 manager.add(createFiltersScene());
