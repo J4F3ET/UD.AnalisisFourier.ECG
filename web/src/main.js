@@ -3,6 +3,10 @@ import { createDataStore, defaultControls, GAIN_LIMITS, buildSignal } from "./pi
 import { createNoiseScene } from "./scenes/noiseScene.js";
 import { createSpectrumScene } from "./scenes/spectrumScene.js";
 import { createFiltersScene } from "./scenes/filtersScene.js";
+import { createDiagnosisScene } from "./scenes/diagnosisScene.js";
+import { analyzeRecord } from "./analysis.js";
+
+const RECORD_NAMES = ["100", "208"];
 
 const canvas = document.getElementById("scene");
 const recordSelect = document.getElementById("record");
@@ -63,6 +67,7 @@ const manager = createSceneManager({
 manager.add(createNoiseScene());
 manager.add(createSpectrumScene());
 manager.add(createFiltersScene());
+manager.add(createDiagnosisScene());
 
 function scheduleRebuild() {
   if (rebuildScheduled) return;
@@ -86,6 +91,10 @@ async function rebuild() {
     if (!noises) noises = await store.loadNoises();
     if (record.name !== state.recordName) return;
 
+    const analyses = {};
+    for (const n of RECORD_NAMES) analyses[n] = analyzeRecord(await ensureRecord(n));
+    if (record.name !== state.recordName) return;
+
     const start = performance.now();
     const built = buildSignal(record, noises, state.controls, cache);
     lastBuildMs = performance.now() - start;
@@ -100,6 +109,7 @@ async function rebuild() {
       filtered: built.filtered,
       snr: built.snr,
       filtersActive: built.filtersActive,
+      analyses,
     });
   } catch (err) {
     statsEl.textContent = err.message;

@@ -178,3 +178,25 @@ select {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.diag-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.diag-table th,
+.diag-table td {
+  padding: 3px 4px;
+  text-align: right;
+  border-bottom: 1px solid var(--border, #232a3d);
+}
+
+.diag-table td:first-child {
+  text-align: left;
+  color: var(--muted);
+}
+
+.diag-table th.active {
+  color: var(--accent);
+}
