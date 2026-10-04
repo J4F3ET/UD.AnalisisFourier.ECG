@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import { createBaseScene } from "./visualKit.js";
 import { createSignalSpectrumView, BANDS } from "./signalSpectrumScene.js";
 
 const CAMERA_POSE = { position: [2.8, 3.3, 24], target: [2.8, 0.95, 2] };
@@ -11,20 +11,6 @@ function formatStatsLines(stats) {
     `Amplitud en 59–61 Hz: ${stats.amp60.toFixed(3)} mV\n` +
     `Resolución: ${stats.resolution.toFixed(3)} Hz`
   );
-}
-
-function createBaseScene() {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x07090f);
-  scene.fog = new THREE.Fog(0x07090f, 18, 40);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.4));
-  const light = new THREE.DirectionalLight(0xffffff, 1.2);
-  light.position.set(5, 10, 8);
-  scene.add(light);
-  const grid = new THREE.GridHelper(12, 24, 0x2a3350, 0x161b2b);
-  grid.position.y = -2;
-  scene.add(grid);
-  return scene;
 }
 
 function buildLegend(container) {

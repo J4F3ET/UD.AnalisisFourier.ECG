@@ -2,6 +2,14 @@
 // Sin renderer, camara ni bucle propios: las escenas la integran en su propia THREE.Scene.
 import * as THREE from "three";
 import { amplitudeSpectrum } from "../dsp/fft.js";
+import {
+  PALETTE,
+  makeFatLine,
+  updateFatLine,
+  disposeFatLine,
+  makeLabel,
+  disposeLabel,
+} from "./visualKit.js";
 
 const WINDOW_SECONDS = 8;
 const MAX_FREQ = 100; // Hz mostrados en el espectro
@@ -15,9 +23,9 @@ const CONTENT_OFFSET_X = 2.5;
 const LABEL_HEIGHT_OFFSETS = { baseline: 0.9, muscle: 0.9, powerline: 1.7 };
 
 export const BANDS = [
-  { id: "baseline", label: "Línea base (< 0.5 Hz)", from: 0, to: 0.5, color: 0x7bd88f },
-  { id: "muscle", label: "Músculo (> 40 Hz)", from: 40, to: 100, color: 0xc792ea },
-  { id: "powerline", label: "Red eléctrica (60 Hz)", from: 59, to: 61, color: 0xffd166 },
+  { id: "baseline", label: "Línea base (< 0.5 Hz)", from: 0, to: 0.5, color: PALETTE.green },
+  { id: "muscle", label: "Músculo (> 40 Hz)", from: 40, to: 100, color: PALETTE.violet },
+  { id: "powerline", label: "Red eléctrica (60 Hz)", from: 59, to: 61, color: PALETTE.yellow },
 ];
 
 function freqToX(f) {
@@ -29,29 +37,10 @@ function makeMarker() {
     new THREE.Vector3(0, 0, 0),
     new THREE.Vector3(0, BAR_HEIGHT_SCALE + 0.5, 0),
   ]);
-  const material = new THREE.LineDashedMaterial({ color: 0xffd166, dashSize: 0.15, gapSize: 0.1 });
+  const material = new THREE.LineDashedMaterial({ color: PALETTE.yellow, dashSize: 0.15, gapSize: 0.1 });
   const line = new THREE.Line(geometry, material).computeLineDistances();
   line.position.x = freqToX(60);
   return line;
-}
-
-function makeLabelSprite(text, color) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 384;
-  canvas.height = 64;
-  const drawCtx = canvas.getContext("2d");
-  drawCtx.font = "28px sans-serif";
-  drawCtx.fillStyle = `#${color.toString(16).padStart(6, "0")}`;
-  drawCtx.textAlign = "center";
-  drawCtx.textBaseline = "middle";
-  drawCtx.fillText(text, canvas.width / 2, canvas.height / 2);
-  const texture = new THREE.CanvasTexture(canvas);
-  // depthTest apagado + renderOrder alto: la linea de la senal no tapa el texto.
-  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
-  const sprite = new THREE.Sprite(material);
-  sprite.renderOrder = 10;
-  sprite.scale.set(4.5, 0.75, 1);
-  return sprite;
 }
 
 function bandExtents(band) {
@@ -65,21 +54,23 @@ function bandExtents(band) {
   return { width: x2 - x1, center: (x1 + x2) / 2 };
 }
 
-function makeLine(n, color, opacity) {
-  const positions = new Float32Array(n * 3);
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  const material = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
-  return new THREE.Line(geometry, material);
+// Posiciones de la senal en el espacio del grupo: x de -WIDTH/2 a WIDTH/2, y = amplitud * 1.5.
+function fillLinePositions(seg) {
+  return (out) => {
+    const last = seg.length - 1;
+    for (let i = 0; i < seg.length; i++) {
+      const o = i * 3;
+      out[o] = (i / last - 0.5) * WIDTH;
+      out[o + 1] = seg[i] * 1.5;
+      out[o + 2] = 0;
+    }
+  };
 }
 
-function updateLinePositions(line, seg) {
-  const pos = line.geometry.attributes.position;
-  for (let i = 0; i < seg.length; i++) {
-    pos.setXYZ(i, (i / (seg.length - 1) - 0.5) * WIDTH, seg[i] * 1.5, 0);
-  }
-  pos.needsUpdate = true;
-}
+// Color por altura: azul profundo en la base, cian claro arriba (sin pasar de blanco para no inundar el bloom).
+const BAR_LOW = new THREE.Color(0x1d5f9a);
+const BAR_HIGH = new THREE.Color(0x6fd2ff).multiplyScalar(0.7);
+const barColor = new THREE.Color();
 
 export function createSignalSpectrumView({ showBands = false, showSecondary = false } = {}) {
   const group = new THREE.Group();
@@ -107,7 +98,7 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
     const material = new THREE.MeshBasicMaterial({
       color: band.color,
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.12,
       depthWrite: false,
     });
     const mesh = new THREE.Mesh(geometry, material);
@@ -115,7 +106,7 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
     bandsGroup.add(mesh);
     bandMeshes.push(mesh);
 
-    const sprite = makeLabelSprite(band.label, band.color);
+    const sprite = makeLabel(band.label, { color: band.color, alto: 0.75 });
     const labelHeight = LABEL_HEIGHT_OFFSETS[band.id] ?? 0.9;
     // La banda de linea base esta en el borde izquierdo: el rotulo se alinea a su inicio.
     const labelX = band.id === "baseline" ? center + 2.2 : center;
@@ -150,20 +141,18 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
 
     if (signalLine) {
       signalGroup.remove(signalLine);
-      signalLine.geometry.dispose();
-      signalLine.material.dispose();
+      disposeFatLine(signalLine);
     }
-    signalLine = makeLine(windowSamples, 0xff4d6d, 1);
+    signalLine = makeFatLine(windowSamples, PALETTE.signal, { width: 3, glow: 1.5 });
     signalGroup.add(signalLine);
 
     if (secondaryLine) {
       signalGroup.remove(secondaryLine);
-      secondaryLine.geometry.dispose();
-      secondaryLine.material.dispose();
+      disposeFatLine(secondaryLine);
       secondaryLine = null;
     }
     if (showSecondary) {
-      secondaryLine = makeLine(windowSamples, 0x5a6275, 0.6);
+      secondaryLine = makeFatLine(windowSamples, PALETTE.gray, { width: 2, opacity: 0.6 });
       secondaryLine.position.z = -0.05;
       secondaryLine.visible = false;
       signalGroup.add(secondaryLine);
@@ -181,9 +170,16 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
     const barWidth = (WIDTH / barCount) * 0.8;
     bars = new THREE.InstancedMesh(
       new THREE.BoxGeometry(barWidth, 1, barWidth * 4),
-      new THREE.MeshStandardMaterial({ color: 0x4dc3ff, emissive: 0x0a3a5c }),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: PALETTE.spectrum,
+        emissiveIntensity: 0.18,
+        metalness: 0.3,
+        roughness: 0.35,
+      }),
       barCount,
     );
+    bars.setColorAt(0, BAR_LOW);
     spectrumGroup.add(bars);
   }
 
@@ -233,8 +229,11 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
       dummy.scale.set(1, h, 1);
       dummy.updateMatrix();
       bars.setMatrixAt(k, dummy.matrix);
+      barColor.lerpColors(BAR_LOW, BAR_HIGH, Math.min(h / BAR_HEIGHT_SCALE, 1));
+      bars.setColorAt(k, barColor);
     }
     bars.instanceMatrix.needsUpdate = true;
+    bars.instanceColor.needsUpdate = true;
 
     onStatsFn({
       peakHz,
@@ -254,11 +253,11 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
     const start = fs + (Math.floor(elapsed * fs) % range);
 
     fillSegment(primary, segment, start);
-    updateLinePositions(signalLine, segment);
+    updateFatLine(signalLine, fillLinePositions(segment));
 
     if (secondary && secondaryLine) {
       fillSegment(secondary, secondarySegment, start);
-      updateLinePositions(secondaryLine, secondarySegment);
+      updateFatLine(secondaryLine, fillLinePositions(secondarySegment));
     }
 
     sinceSpectrum += dt;
@@ -269,14 +268,8 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
   }
 
   function dispose() {
-    if (signalLine) {
-      signalLine.geometry.dispose();
-      signalLine.material.dispose();
-    }
-    if (secondaryLine) {
-      secondaryLine.geometry.dispose();
-      secondaryLine.material.dispose();
-    }
+    if (signalLine) disposeFatLine(signalLine);
+    if (secondaryLine) disposeFatLine(secondaryLine);
     if (bars) {
       bars.geometry.dispose();
       bars.material.dispose();
@@ -287,10 +280,7 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
       mesh.geometry.dispose();
       mesh.material.dispose();
     }
-    for (const sprite of bandSprites) {
-      sprite.material.map.dispose();
-      sprite.material.dispose();
-    }
+    for (const sprite of bandSprites) disposeLabel(sprite);
   }
 
   return {
