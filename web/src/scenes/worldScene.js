@@ -12,6 +12,7 @@ import {
   updateFatSegments,
   barGradient,
 } from "./visualKit.js";
+import { createHeartInstance } from "./heartModel.js";
 
 const N = 1024; // muestras de la ventana mostrada (potencia de 2: ~2.8 s a 360 Hz)
 const W = 8; // ancho de cada grafica
@@ -173,6 +174,22 @@ export function createWorldScene() {
   apex.position.set(0, -0.45, 0);
   heart.add(lobeL, lobeR, apex);
   local.heart.add(heart);
+
+  // Corazon anatomico (glTF compartido con la Escena 1): reemplaza a las primitivas al cargar.
+  let heartModel = null;
+  const heartHolder = new THREE.Group();
+  heartHolder.position.set(0, 2.2, 0);
+  heartHolder.scale.setScalar(1.0);
+  createHeartInstance()
+    .then((instance) => {
+      heartModel = instance;
+      heartHolder.add(instance.object);
+      local.heart.remove(heart);
+      local.heart.add(heartHolder);
+    })
+    .catch((err) => {
+      console.warn("No se pudo cargar models/heart.glb; la Escena 0 usa el corazon de primitivas.", err);
+    });
   for (const [px, py] of [[-1.9, 3.3], [1.9, 3.3], [1.4, 0.7], [-1.4, 0.7]]) {
     const e = new THREE.Mesh(
       new THREE.CylinderGeometry(0.2, 0.2, 0.1, 16),
@@ -553,8 +570,12 @@ export function createWorldScene() {
       }
     }
     pulse = Math.max(0, pulse - PULSE_DECAY * dt);
-    heart.scale.setScalar(0.9 * (1 + 0.22 * pulse));
-    heartMat.emissiveIntensity = 1 + 3 * pulse;
+    if (heartModel) {
+      heartModel.beat(pulse);
+    } else {
+      heart.scale.setScalar(0.9 * (1 + 0.22 * pulse));
+      heartMat.emissiveIntensity = 1 + 3 * pulse;
+    }
 
     // Pulso que viaja por el camino.
     pathFlow.material.dashOffset -= dt * 2.5;

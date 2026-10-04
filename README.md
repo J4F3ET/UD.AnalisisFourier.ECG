@@ -72,4 +72,10 @@ Todos a 360 Hz, 300 s, primer canal. Los ECG incluyen los latidos anotados por e
 
 Referencias: Goldberger et al., *PhysioBank, PhysioToolkit, and PhysioNet*, Circulation 101(23), 2000. Moody & Mark, *The impact of the MIT-BIH Arrhythmia Database*, IEEE EMB 20(3), 2001.
 
+## Modelo 3D del corazón
+
+El corazón de las escenas 0 y 1 usa el modelo "Human Heart 3D Model" de NIH 3D (entrada [3DPX-022787](https://3d.nih.gov/entries/3DPX-022787)), de Sourav Pan / Biology Notes Online, dominio público (CC0 1.0). Se distribuye como `web/public/models/heart.glb` (3.8 MB, unos 150 mil triángulos). La licencia no exige crédito, pero se cita.
+
+Según los metadatos del archivo, la malla fue generada con Tripo y exportada con Blender. Es una representación ilustrativa de un corazón humano, no una reconstrucción a partir de imágenes médicas. Si el archivo no carga, las escenas usan un corazón hecho con formas simples.
+
 > Proyecto académico. No es un dispositivo médico.
