@@ -280,11 +280,16 @@ export function createHarmonicsScene() {
     id: "harmonics",
     title: "Interludio · Los armónicos del ECG",
     text:
-      "Toda ventana periódica de ECG es x(t) = a₀/2 + Σ (aₙ cos nω₀t + bₙ sin nω₀t). " +
-      "Las barras muestran cuánto pesa cada armónico: aₙ el coseno (arriba) y bₙ el seno (abajo). " +
-      "Los primeros armónicos dan la forma lenta de la onda; para armar el QRS, que es angosto, hacen falta muchos más. " +
-      "Sube n con el deslizador, o actívalo en vivo, y mira cómo la curva roja se acerca al ECG original.",
+      "Un latido repetido también se puede armar sumando ondas simples; cada una se llama armónico. Las barras muestran cuánto pesa cada una: azul para su parte de coseno (aₙ) y naranja para su parte de seno (bₙ). Sube n y mira cómo la curva roja se acerca al ECG gris. Los pocos primeros dan la forma lenta; el pico angosto del latido necesita muchos más.",
     object3d,
+    hotspots: [
+    { concept: "ecg", position: [9.2, 4.9, 0] },
+    { concept: "fourier", position: [9.2, 2.6, 0] },
+    { concept: "coef", position: [9.2, 1.4, 0] },
+    { concept: "coef", position: [9.2, -1.5, 0] },
+    { concept: "armonico", position: [3.0, 2.2, 0] },
+    { concept: "gibbs", position: [9.2, 3.7, 0] },
+    ],
     cameraPose: CAMERA_POSE,
     enter,
     exit,

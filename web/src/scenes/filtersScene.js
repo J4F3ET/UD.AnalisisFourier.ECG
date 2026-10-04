@@ -125,10 +125,12 @@ export function createFiltersScene() {
     id: "filters",
     title: "Escena 4 · Los filtros",
     text:
-      "Filtrar significa modificar el espectro: cada control multiplica las frecuencias no deseadas por una ganancia que baja suavemente a cero, sin cortes abruptos que distorsionen la señal. " +
-      "La línea gris de fondo es la señal con ruido; la línea roja al frente es el resultado filtrado. " +
-      "La SNR mide cuánto mejora la señal, pero el ruido muscular real se solapa con el espectro del ECG, así que el filtro pasa bajas limpia la señal visualmente sin mejorar mucho la SNR.",
+      "Como cada ruido vive en una zona del espectro, se puede quitar apagando esa zona. Eso es un filtro. La línea gris es la señal con ruido y la roja es la señal ya filtrada. Activa los filtros y mira cómo mejora la señal; el número SNR dice cuánto.",
     object3d,
+    hotspots: [
+    { concept: "filtro", position: [7.8, 4.8, 0] },
+    { concept: "snr", position: [6.4, -1.2, 2] },
+    ],
     cameraPose: CAMERA_POSE,
     enter,
     exit,

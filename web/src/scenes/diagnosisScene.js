@@ -121,7 +121,9 @@ export function createDiagnosisScene() {
       `Registro ${a.name}: ${a.description}\n` +
       `Latidos detectados: ${a.peaks.length} · FN: ${a.detector.fn} · FP: ${a.detector.fp}\n` +
       `Intervalos NN aceptados del detector: ${dropped} de ${a.peaks.length - 1}\n` +
-      `Línea punteada: RR = ${REF_RR} s (75 lpm).`;
+      `Línea punteada: RR = ${REF_RR} s (75 lpm).
+` +
+      `LF/HF del 208: 3.57 con latidos normales anotados, 0.81 con los del detector; los latidos extra cambian la conclusión.`;
   }
 
   function enter(newCtx) {
@@ -145,11 +147,14 @@ export function createDiagnosisScene() {
     id: "diagnosis",
     title: "Escena 5 · El diagnóstico",
     text:
-      "Con la señal limpia se mide el ritmo: el detector encuentra cada pico R y de ahí salen la frecuencia cardiaca y la variabilidad (HRV), que en el espectro de los intervalos separa la banda LF (0.04–0.15 Hz) de la HF (0.15–0.4 Hz). " +
-      "El tacograma muestra el intervalo entre latidos: casi plano en el registro 100 y con saltos grandes (línea gris) en el 208, que tiene extrasístoles; los puntos azules son los intervalos que el filtro acepta como normales. " +
-      "Ojo: con intervalos del detector el LF/HF del 208 es 0.81, pero con solo latidos normales anotados es 3.57; los latidos ectópicos cambian la conclusión. " +
-      "Son números para interpretar, no un diagnóstico automático.",
+      "Con la señal limpia se mide el corazón: cuántas veces late por minuto y qué tan regular es. Cada punto del dibujo es el tiempo entre dos latidos. En el registro 100 casi no cambia; en el 208, que tiene latidos extra, los cambios son grandes. Son números para interpretar, no un diagnóstico automático.",
     object3d,
+    hotspots: [
+    { concept: "rr", position: [8.8, 2.4, 0] },
+    { concept: "hrv", position: [8.8, 3.6, 0] },
+    { concept: "lfhf", position: [8.8, -1.6, 0] },
+    { concept: "fc", position: [8.8, 0.8, 0] },
+    ],
     cameraPose: CAMERA_POSE,
     enter,
     exit,

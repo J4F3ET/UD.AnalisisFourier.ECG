@@ -81,10 +81,13 @@ export function createSpectrumScene() {
     id: "spectrum",
     title: "Escena 3 · El espectro",
     text:
-      "Cada tipo de ruido vive en una zona distinta del espectro: la deriva se concentra cerca de 0 Hz, el ruido muscular se extiende por encima de 40 Hz y la interferencia de red aparece como una línea angosta en 60 Hz. " +
-      "El pico dominante no siempre está en la frecuencia cardiaca: el complejo QRS tiene armónicas que a veces pesan más que la fundamental. " +
-      "Observa las bandas de colores para ubicar cada componente en el espectro.",
+      "El espectro muestra qué frecuencias contiene la señal. Cada tipo de ruido ocupa una zona distinta: la deriva está en las frecuencias más lentas, el músculo en las más rápidas y la corriente del enchufe en una línea justo en 60 Hz. Las bandas de colores te ayudan a ubicarlos.",
     object3d,
+    hotspots: [
+    { concept: "deriva", position: [1.4, 2.9, 1.7] },
+    { concept: "musculo", position: [7.5, 2.9, 1.7] },
+    { concept: "red60", position: [6.4, 3.7, 1.7] },
+    ],
     cameraPose: CAMERA_POSE,
     enter,
     exit,

@@ -2,6 +2,7 @@
 // entre escenas con transicion de opacidad y reparto de parametros globales.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { createHotspots } from "./hotspots.js";
 
 const TRANSITION_MS = 250;
 
@@ -27,6 +28,8 @@ export function createSceneManager({
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
 
+  const hotspots = createHotspots({ canvas, camera });
+
   const scenes = [];
   let currentIndex = -1;
   let isTransitioning = false;
@@ -38,6 +41,7 @@ export function createSceneManager({
   }
 
   function add(scene) {
+    hotspots.attach(scene);
     scenes.push(scene);
     if (lastParams) scene.setParams(lastParams);
   }
@@ -61,6 +65,7 @@ export function createSceneManager({
     camera.position.set(...scene.cameraPose.position);
     controls.target.set(...scene.cameraPose.target);
 
+    hotspots.setScene(scene);
     scene.enter({ controlsEl, statsEl, actions });
     updateNavButtons(index);
   }
@@ -141,6 +146,7 @@ export function createSceneManager({
     const dt = Math.min(timer.getDelta(), 0.1);
     const scene = current();
     if (scene) scene.update(dt);
+    hotspots.update(dt);
     controls.update();
     if (scene) renderer.render(scene.object3d, camera);
   });

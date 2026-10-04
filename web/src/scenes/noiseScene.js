@@ -110,10 +110,13 @@ export function createNoiseScene() {
     id: "noise",
     title: "Escena 2 · La señal con ruido",
     text:
-      "El ECG real se mezcla con tres tipos de ruido grabados en pacientes reales (NSTDB): deriva de línea base, ruido muscular y movimiento de electrodos. " +
-      "Esos tres son reales. La interferencia de 60 Hz de la red eléctrica, en cambio, es sintética: se suma como una senoide pura para poder controlarla con el deslizador. " +
-      "Mueve los controles para ver cómo cada ruido cambia la señal en el tiempo y su espectro.",
+      "Una señal real nunca llega limpia: se le mezcla ruido. Aquí a un ECG real le sumamos ruido de la respiración, de los músculos, del movimiento de los parches y de la corriente del enchufe (60 Hz). Mueve los controles y mira cómo cambia la señal arriba y su espectro abajo.",
     object3d,
+    hotspots: [
+    { concept: "senal", position: [7.8, 4.9, 0] },
+    { concept: "ruido", position: [7.8, 0.8, 0] },
+    { concept: "espectro", position: [-1.0, 0.8, 2] },
+    ],
     cameraPose: CAMERA_POSE,
     enter,
     exit,

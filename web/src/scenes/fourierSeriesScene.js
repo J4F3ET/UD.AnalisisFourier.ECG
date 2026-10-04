@@ -165,10 +165,13 @@ export function createFourierSeriesScene() {
     id: "fourier-series",
     title: "Interludio · Series de Fourier",
     text:
-      "Fourier propone que cualquier señal periódica es una suma de ondas senoidales. " +
-      "Cada círculo gira a una frecuencia distinta y la punta del último dibuja la curva: con 1 círculo solo hay una senoide, y con más términos la suma se parece cada vez más a una onda cuadrada. " +
-      "El ECG funciona igual, con muchos más términos.",
+      "Idea central de todo el proyecto: una forma complicada se puede construir sumando ondas simples que suben y bajan suavemente. Cada círculo gira a su propia velocidad y la punta del último dibuja la curva roja. Sube el número de círculos y mira cómo la suma se parece cada vez más a una onda con esquinas.",
     object3d,
+    hotspots: [
+    { concept: "seno", position: [1.8, 2.6, 0] },
+    { concept: "suma", position: [8.2, 2.3, 0] },
+    { concept: "fourier", position: [8.2, -2.4, 0] },
+    ],
     cameraPose: CAMERA_POSE,
     enter,
     exit,

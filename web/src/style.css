@@ -204,3 +204,111 @@ select {
 .diag-table tr.current td {
   color: var(--accent);
 }
+
+.hint {
+  margin: 8px 0 12px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 209, 102, 0.1);
+  color: #ffd166;
+  font-size: 0.75rem;
+}
+
+.concept-card {
+  position: fixed;
+  z-index: 10;
+  width: min(300px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 14px 14px 12px;
+  background: rgba(16, 20, 32, 0.96);
+  border: 1px solid rgba(255, 209, 102, 0.5);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.concept-card[hidden] {
+  display: none;
+}
+
+.concept-card h3 {
+  margin: 0 24px 6px 0;
+  font-size: 1rem;
+  color: #ffd166;
+}
+
+.concept-card p {
+  margin: 0 0 10px;
+}
+
+.concept-close,
+.concept-back {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.concept-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 1rem;
+}
+
+.concept-back {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.75rem;
+}
+
+.concept-label {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.concept-section {
+  margin-bottom: 8px;
+}
+
+.concept-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.concept-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.concept-chip.req {
+  border-color: #4dc3ff;
+}
+
+.concept-chip.next {
+  border-color: #7bd88f;
+}
+
+.concept-chip:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.concept-route {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}

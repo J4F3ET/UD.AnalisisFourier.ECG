@@ -130,10 +130,12 @@ export function createHeartScene() {
     id: "heart",
     title: "Escena 1 · El corazón y sus electrodos",
     text:
-      "Cada latido es una onda eléctrica que recorre el corazón y llega a la piel, donde los electrodos la registran como una diferencia de voltaje. " +
-      "Aquí el corazón se contrae justo cuando el detector encuentra un pico R en el registro real. " +
-      "Gira el torso con el ratón y mira dónde se colocan los electrodos.",
+      "Cada vez que el corazón late, produce una pequeña señal eléctrica que se puede medir en la piel con parches llamados electrodos. Aquí el corazón se contrae justo cuando aparece un latido en un registro real. Gira el torso con el ratón y toca los ? para empezar por lo más básico.",
     object3d,
+    hotspots: [
+    { concept: "latido", position: [3.0, 2.0, 0.6] },
+    { concept: "electrodo", position: [5.0, 2.2, 1.0] },
+    ],
     cameraPose: CAMERA_POSE,
     enter,
     exit,
