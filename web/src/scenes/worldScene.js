@@ -1,7 +1,17 @@
 // Escena 0: un unico plano gigante con todo el recorrido del latido desplegado en
 // estaciones (serpentina). La camara vuela entre estaciones o se mueve libre.
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { trigCoefficients, reconstruct } from "../fourierCoefficients.js";
+import {
+  PALETTE,
+  makeLabel,
+  makeFatLine,
+  updateFatLine,
+  makeFatSegments,
+  updateFatSegments,
+  barGradient,
+} from "./visualKit.js";
 
 const N = 1024; // muestras de la ventana mostrada (potencia de 2: ~2.8 s a 360 Hz)
 const W = 8; // ancho de cada grafica
@@ -27,42 +37,20 @@ function stationPose(st) {
   return { position: [st.x - 3, 9, st.z + 19], target: [st.x - 3, 1.8, st.z] };
 }
 
-function makeText(text, { width = 8, height = 1, font = 44, color = "#e6e9f2" } = {}) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = Math.round(1024 * (height / width));
-  const texture = new THREE.CanvasTexture(canvas);
-  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
-  const sprite = new THREE.Sprite(material);
-  sprite.scale.set(width, height, 1);
-  sprite.renderOrder = 5;
-  function set(next) {
-    const c = canvas.getContext("2d");
-    c.clearRect(0, 0, canvas.width, canvas.height);
-    c.font = `bold ${font}px sans-serif`;
-    c.fillStyle = color;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText(next, canvas.width / 2, canvas.height / 2);
-    texture.needsUpdate = true;
-  }
-  set(text);
-  sprite.userData.setText = set;
-  return sprite;
+// Texto flotante: alto = alto del sprite en unidades de escena (el texto ocupa ~44 %).
+function makeText(text, { alto, color }) {
+  return makeLabel(text, { alto, color, bold: true, renderOrder: 5 });
 }
 
-function makeLine(n, color, opacity = 1) {
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity }));
-  line.frustumCulled = false;
-  return line;
+function makeLine(color, opacity = 1, width = 2.5) {
+  return makeFatLine(N, color, { width, opacity });
 }
 
+// Los puntos llevan el color en HDR (x1.4) para que el bloom los haga destacar un poco.
 function makeDots(color, radius = 0.06) {
   const mesh = new THREE.InstancedMesh(
     new THREE.SphereGeometry(radius, 8, 6),
-    new THREE.MeshBasicMaterial({ color }),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.4) }),
     N,
   );
   mesh.count = 0;
@@ -70,16 +58,33 @@ function makeDots(color, radius = 0.06) {
   return mesh;
 }
 
-function makeSegments(color, opacity, maxSegments) {
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(maxSegments * 6), 3));
-  const seg = new THREE.LineSegments(
-    geo,
-    new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
-  );
-  seg.frustumCulled = false;
-  return seg;
+// Borde luminoso de cada plataforma: rectangulo redondeado cerrado a ras de la cara superior.
+function roundedRectLoop(halfW, halfD, radius, y) {
+  const pts = [];
+  const corners = [
+    [halfW - radius, halfD - radius, 0],
+    [-(halfW - radius), halfD - radius, Math.PI / 2],
+    [-(halfW - radius), -(halfD - radius), Math.PI],
+    [halfW - radius, -(halfD - radius), (3 * Math.PI) / 2],
+  ];
+  for (const [cx, cz, a0] of corners) {
+    for (let i = 0; i <= 8; i++) {
+      const a = a0 + (i / 8) * (Math.PI / 2);
+      pts.push(cx + radius * Math.cos(a), y, cz - radius * Math.sin(a));
+    }
+  }
+  pts.push(pts[0], pts[1], pts[2]);
+  return pts;
 }
+
+const ACCENTS = {
+  heart: PALETTE.signal,
+  sampling: PALETTE.yellow,
+  quant: PALETTE.green,
+  fourier: PALETTE.violet,
+  spectrum: PALETTE.spectrum,
+  beats: PALETTE.orange,
+};
 
 const xAt = (i, len = N) => (i / (len - 1) - 0.5) * W;
 
@@ -113,13 +118,17 @@ export function createWorldScene() {
     local[st.id] = g;
 
     const pad = new THREE.Mesh(
-      new THREE.BoxGeometry(11, 0.15, 7),
+      new RoundedBoxGeometry(11, 0.15, 7, 3, 0.07),
       new THREE.MeshStandardMaterial({ color: 0x1a2238, transparent: true, opacity: 0.85 }),
     );
     pad.position.set(0, 0.05, 0);
     g.add(pad);
 
-    const title = makeText(`${st.n} · ${st.name}`, { width: 11, height: 1.1, font: 46, color: "#ffd166" });
+    const rim = makeFatLine(37, ACCENTS[st.id], { width: 2.5, opacity: 0.9, glow: 1.6 });
+    updateFatLine(rim, roundedRectLoop(5.4, 3.4, 0.5, 0.14));
+    g.add(rim);
+
+    const title = makeText(`${st.n} · ${st.name}`, { alto: 1.15, color: "#ffd166" });
     title.position.set(0, 5.6, 0);
     g.add(title);
   }
@@ -129,15 +138,24 @@ export function createWorldScene() {
   const pathPts = [];
   for (let i = 0; i < waypoints.length; i++) pathPts.push(waypoints[i]);
   const path = new THREE.CatmullRomCurve3(pathPts, false, "catmullrom", 0.1);
-  object3d.add(
-    new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(path.getPoints(200)),
-      new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.35 }),
-    ),
-  );
+  const pathFlat = path.getPoints(200).flatMap((v) => [v.x, v.y, v.z]);
+  const pathBase = makeFatLine(201, PALETTE.yellow, { width: 3, opacity: 0.3 });
+  updateFatLine(pathBase, pathFlat);
+  object3d.add(pathBase);
+  // Flujo: guiones brillantes que avanzan por el camino (dashOffset animado en update).
+  const pathFlow = makeFatLine(201, PALETTE.yellow, {
+    width: 3.5,
+    glow: 2,
+    dashed: true,
+    dashSize: 1.2,
+    gapSize: 3.2,
+  });
+  updateFatLine(pathFlow, pathFlat);
+  pathFlow.computeLineDistances();
+  object3d.add(pathFlow);
   const traveler = new THREE.Mesh(
     new THREE.SphereGeometry(0.3, 16, 12),
-    new THREE.MeshBasicMaterial({ color: 0xff4d6d }),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(PALETTE.signal).multiplyScalar(2.2) }),
   );
   object3d.add(traveler);
 
@@ -164,44 +182,44 @@ export function createWorldScene() {
     e.position.set(px, py, 0.5);
     local.heart.add(e);
   }
-  const heartNote = makeText("El corazón late: voltaje continuo", { width: 9, height: 0.8, font: 40, color: "#8b93a7" });
+  const heartNote = makeText("El corazón late: voltaje continuo", { alto: 0.8, color: "#8b93a7" });
   heartNote.position.set(0, 4.5, 0);
   local.heart.add(heartNote);
 
   // --- Estacion 2: muestreo --------------------------------------------------
-  const analogLine = makeLine(N, 0x5a6275, 0.9);
+  const analogLine = makeLine(PALETTE.gray, 0.9);
   analogLine.position.y = 0.1;
   local.sampling.add(analogLine);
-  const sampledDots = makeDots(0xffd166);
+  const sampledDots = makeDots(PALETTE.yellow);
   local.sampling.add(sampledDots);
-  const samplingStems = makeSegments(0xffd166, 0.45, N);
+  const samplingStems = makeFatSegments(N, PALETTE.yellow, { width: 1.5, opacity: 0.45 });
   local.sampling.add(samplingStems);
-  const rebuiltLine = makeLine(N, 0xffa94d, 1);
+  const rebuiltLine = makeLine(PALETTE.orange, 1, 3);
   rebuiltLine.position.z = 0.05;
   local.sampling.add(rebuiltLine);
-  const samplingNote = makeText("", { width: 10, height: 0.8, font: 30, color: "#ffd166" });
+  const samplingNote = makeText("", { alto: 0.6, color: "#ffd166" });
   samplingNote.position.set(0, 0.8, 3.6);
   local.sampling.add(samplingNote);
 
   // --- Estacion 3: cuantizacion ---------------------------------------------
-  const quantLevels = makeSegments(0x4dc3ff, 0.25, 200);
+  const quantLevels = makeFatSegments(200, PALETTE.spectrum, { width: 1.5, opacity: 0.25 });
   local.quant.add(quantLevels);
-  const quantGhost = makeDots(0x5a6275, 0.05);
+  const quantGhost = makeDots(PALETTE.gray, 0.05);
   local.quant.add(quantGhost);
-  const quantDots = makeDots(0x7bd88f, 0.07);
+  const quantDots = makeDots(PALETTE.green, 0.07);
   local.quant.add(quantDots);
-  const quantErr = makeSegments(0xff4d6d, 0.7, N);
+  const quantErr = makeFatSegments(N, PALETTE.signal, { width: 2, opacity: 0.7 });
   local.quant.add(quantErr);
-  const quantNote = makeText("", { width: 10, height: 0.8, font: 30, color: "#7bd88f" });
+  const quantNote = makeText("", { alto: 0.6, color: "#7bd88f" });
   quantNote.position.set(0, 0.8, 3.6);
   local.quant.add(quantNote);
 
   // --- Estacion 4: Fourier ---------------------------------------------------
-  const fourOrig = makeLine(N, 0x5a6275, 0.8);
-  const fourRecon = makeLine(N, 0xff4d6d, 1);
+  const fourOrig = makeLine(PALETTE.gray, 0.8);
+  const fourRecon = makeFatLine(N, PALETTE.signal, { width: 3, glow: 1.5 });
   fourRecon.position.z = 0.05;
   local.fourier.add(fourOrig, fourRecon);
-  const fourierNote = makeText("", { width: 10, height: 0.8, font: 30, color: "#ff4d6d" });
+  const fourierNote = makeText("", { alto: 0.6, color: "#ff4d6d" });
   fourierNote.position.set(0, 0.8, 3.6);
   local.fourier.add(fourierNote);
 
@@ -213,31 +231,30 @@ export function createWorldScene() {
   );
   bars.frustumCulled = false;
   local.spectrum.add(bars);
-  const mark60 = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.2, 0), new THREE.Vector3(0, 4.2, 0)]),
-    new THREE.LineDashedMaterial({ color: 0xffd166, dashSize: 0.15, gapSize: 0.1 }),
-  ).computeLineDistances();
+  const mark60 = makeFatLine(2, PALETTE.yellow, { width: 2, dashed: true, dashSize: 0.15, gapSize: 0.1 });
+  updateFatLine(mark60, [0, 0.2, 0, 0, 4.2, 0]);
+  mark60.computeLineDistances();
   mark60.position.x = (60 / MAX_HZ - 0.5) * W;
   local.spectrum.add(mark60);
-  const mark60Text = makeText("60 Hz (red eléctrica)", { width: 4, height: 0.6, font: 34, color: "#ffd166" });
+  const mark60Text = makeText("60 Hz (red eléctrica)", { alto: 0.45, color: "#ffd166" });
   mark60Text.position.set(mark60.position.x, 4.6, 0);
   local.spectrum.add(mark60Text);
-  const axisText = makeText("0 Hz  →  100 Hz", { width: 5, height: 0.6, font: 34, color: "#8b93a7" });
+  const axisText = makeText("0 Hz  →  100 Hz", { alto: 0.45, color: "#8b93a7" });
   axisText.position.set(0, 0.8, 3.6);
   local.spectrum.add(axisText);
 
   // --- Estacion 6: latidos y FC ----------------------------------------------
-  const beatLine = makeLine(N, 0xff4d6d, 1);
+  const beatLine = makeFatLine(N, PALETTE.signal, { width: 3, glow: 1.5 });
   local.beats.add(beatLine);
   const peakMarks = new THREE.InstancedMesh(
     new THREE.ConeGeometry(0.14, 0.4, 10),
-    new THREE.MeshBasicMaterial({ color: 0xffd166 }),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(PALETTE.yellow).multiplyScalar(1.4) }),
     64,
   );
   peakMarks.count = 0;
   peakMarks.frustumCulled = false;
   local.beats.add(peakMarks);
-  const fcText = makeText("", { width: 10, height: 1.2, font: 62, color: "#e6e9f2" });
+  const fcText = makeText("", { alto: 0.7, color: "#e6e9f2" });
   fcText.position.set(0, 0.9, 3.6);
   local.beats.add(fcText);
 
@@ -266,10 +283,17 @@ export function createWorldScene() {
   const yOf = (v) => (v - mu) * Y_SCALE + Y_BASE;
 
   function setLine(line, values, count = values.length, yFn = yOf) {
-    const pos = line.geometry.attributes.position;
-    for (let i = 0; i < count; i++) pos.setXYZ(i, xAt(i), yFn(values[i]), 0);
-    pos.needsUpdate = true;
-    line.geometry.setDrawRange(0, count);
+    updateFatLine(
+      line,
+      (out) => {
+        for (let i = 0; i < count; i++) {
+          out[i * 3] = xAt(i);
+          out[i * 3 + 1] = yFn(values[i]);
+          out[i * 3 + 2] = 0;
+        }
+      },
+      count,
+    );
   }
 
   function sampleIndices() {
@@ -293,15 +317,7 @@ export function createWorldScene() {
     mesh.instanceMatrix.needsUpdate = true;
   }
 
-  function setSegments(seg, list) {
-    const pos = seg.geometry.attributes.position;
-    list.forEach(([x1, y1, x2, y2], k) => {
-      pos.setXYZ(2 * k, x1, y1, 0);
-      pos.setXYZ(2 * k + 1, x2, y2, 0);
-    });
-    pos.needsUpdate = true;
-    seg.geometry.setDrawRange(0, list.length * 2);
-  }
+  const setSegments = updateFatSegments;
 
   function redrawSampling() {
     if (!win) return;
@@ -313,13 +329,20 @@ export function createWorldScene() {
       samplingStems,
       idx.map((i, j) => [xAt(i), yOf(mu), xAt(i), yOf(vals[j])]),
     );
-    const pos = rebuiltLine.geometry.attributes.position;
-    idx.forEach((i, j) => pos.setXYZ(j, xAt(i), yOf(vals[j]), 0));
-    pos.needsUpdate = true;
-    rebuiltLine.geometry.setDrawRange(0, idx.length);
+    updateFatLine(
+      rebuiltLine,
+      (out) => {
+        idx.forEach((i, j) => {
+          out[j * 3] = xAt(i);
+          out[j * 3 + 1] = yOf(vals[j]);
+          out[j * 3 + 2] = 0;
+        });
+      },
+      idx.length,
+    );
 
     const nyq = state.fs / 2;
-    samplingNote.userData.setText(
+    samplingNote.setText(
       `${state.fs} muestras por segundo · una cada ${(1000 / state.fs).toFixed(1)} ms · ve hasta ${nyq} Hz`,
     );
 
@@ -348,7 +371,7 @@ export function createWorldScene() {
     }
     setSegments(quantLevels, lines);
 
-    quantNote.userData.setText(
+    quantNote.setText(
       `${state.bits} bits = ${levels} escalones de ${(step * 1000).toFixed(1)} µV (rango ±${ADC_RANGE_MV / 2} mV)`,
     );
 
@@ -364,7 +387,7 @@ export function createWorldScene() {
     if (!coefs) return;
     const rec = reconstruct(coefs, state.harmonics);
     setLine(fourRecon, rec);
-    fourierNote.userData.setText(
+    fourierNote.setText(
       `${state.harmonics} armónicos (hasta ${((state.harmonics * recFs) / N).toFixed(1)} Hz)`,
     );
 
@@ -383,7 +406,8 @@ export function createWorldScene() {
       dummy.scale.set(bw, h, bw * 3);
       dummy.updateMatrix();
       bars.setMatrixAt(n - 1, dummy.matrix);
-      color.set(0x4dc3ff).multiplyScalar(n <= state.harmonics ? 1 : 0.25);
+      // Color por altura con brillo en las altas; los armonicos no incluidos, atenuados.
+      barGradient(amp[n] / max, color, 1.2).multiplyScalar(n <= state.harmonics ? 1 : 0.25);
       bars.setColorAt(n - 1, color);
     }
     bars.instanceMatrix.needsUpdate = true;
@@ -406,7 +430,7 @@ export function createWorldScene() {
     dummy.rotation.set(0, 0, 0);
     peakMarks.count = k;
     peakMarks.instanceMatrix.needsUpdate = true;
-    fcText.userData.setText(
+    fcText.setText(
       `${analysis.hrPeaks.toFixed(0)} latidos por minuto  =  60 ÷ ${(60 / analysis.hrPeaks).toFixed(2)} s`,
     );
   }
@@ -533,6 +557,7 @@ export function createWorldScene() {
     heartMat.emissiveIntensity = 1 + 3 * pulse;
 
     // Pulso que viaja por el camino.
+    pathFlow.material.dashOffset -= dt * 2.5;
     travel = (travel + dt * 0.04) % 1;
     traveler.position.copy(path.getPointAt(travel));
   }

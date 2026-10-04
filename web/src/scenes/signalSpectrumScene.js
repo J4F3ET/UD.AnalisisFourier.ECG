@@ -8,6 +8,7 @@ import {
   updateFatLine,
   disposeFatLine,
   makeLabel,
+  barGradient,
   disposeLabel,
 } from "./visualKit.js";
 
@@ -67,9 +68,7 @@ function fillLinePositions(seg) {
   };
 }
 
-// Color por altura: azul profundo en la base, cian claro arriba (sin pasar de blanco para no inundar el bloom).
-const BAR_LOW = new THREE.Color(0x1d5f9a);
-const BAR_HIGH = new THREE.Color(0x6fd2ff).multiplyScalar(0.7);
+// Color por altura (barGradient del kit), sin pasar de blanco para no inundar el bloom.
 const barColor = new THREE.Color();
 
 export function createSignalSpectrumView({ showBands = false, showSecondary = false } = {}) {
@@ -106,7 +105,7 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
     bandsGroup.add(mesh);
     bandMeshes.push(mesh);
 
-    const sprite = makeLabel(band.label, { color: band.color, alto: 0.75 });
+    const sprite = makeLabel(band.label, { color: band.color, alto: 0.75, pill: true });
     const labelHeight = LABEL_HEIGHT_OFFSETS[band.id] ?? 0.9;
     // La banda de linea base esta en el borde izquierdo: el rotulo se alinea a su inicio.
     const labelX = band.id === "baseline" ? center + 2.2 : center;
@@ -179,7 +178,7 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
       }),
       barCount,
     );
-    bars.setColorAt(0, BAR_LOW);
+    bars.setColorAt(0, barGradient(0, barColor));
     spectrumGroup.add(bars);
   }
 
@@ -229,7 +228,7 @@ export function createSignalSpectrumView({ showBands = false, showSecondary = fa
       dummy.scale.set(1, h, 1);
       dummy.updateMatrix();
       bars.setMatrixAt(k, dummy.matrix);
-      barColor.lerpColors(BAR_LOW, BAR_HIGH, Math.min(h / BAR_HEIGHT_SCALE, 1));
+      barGradient(h / BAR_HEIGHT_SCALE, barColor);
       bars.setColorAt(k, barColor);
     }
     bars.instanceMatrix.needsUpdate = true;

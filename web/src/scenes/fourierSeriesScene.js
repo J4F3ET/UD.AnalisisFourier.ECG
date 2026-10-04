@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { PALETTE, createBaseScene, makeFatLine, updateFatLine, instanceFatLine } from "./visualKit.js";
 
 const CAMERA_POSE = { position: [4, 0, 16], target: [4, 0, 0] };
 const MAX_TERMS = 20;
@@ -16,46 +17,45 @@ function termFor(i) {
   return { k, radius: (4 * AMP) / (Math.PI * k) };
 }
 
-function ringGeometry() {
-  const pts = [];
+function ringPositions() {
+  const out = new Float32Array(65 * 3);
   for (let i = 0; i <= 64; i++) {
     const a = (i / 64) * Math.PI * 2;
-    pts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
+    out[i * 3] = Math.cos(a);
+    out[i * 3 + 1] = Math.sin(a);
   }
-  return new THREE.BufferGeometry().setFromPoints(pts);
+  return out;
 }
 
 export function createFourierSeriesScene() {
-  const object3d = new THREE.Scene();
-  object3d.background = new THREE.Color(0x07090f);
+  const object3d = createBaseScene({ grid: false, fog: false });
 
-  const ringGeo = ringGeometry();
-  const ringMat = new THREE.LineBasicMaterial({ color: 0x4dc3ff, transparent: true, opacity: 0.45 });
+  // Los aros comparten geometria y material (el radio es la escala del objeto).
+  const ringTemplate = makeFatLine(65, PALETTE.spectrum, { width: 2.5, opacity: 0.55, glow: 1.3 });
+  updateFatLine(ringTemplate, ringPositions());
   const rings = [];
   for (let i = 0; i < MAX_TERMS; i++) {
-    const ring = new THREE.Line(ringGeo, ringMat);
-    ring.frustumCulled = false;
+    const ring = instanceFatLine(ringTemplate);
     object3d.add(ring);
     rings.push(ring);
   }
 
   const armPositions = new Float32Array((MAX_TERMS + 1) * 3);
-  const armGeo = new THREE.BufferGeometry();
-  armGeo.setAttribute("position", new THREE.BufferAttribute(armPositions, 3));
-  const arm = new THREE.Line(armGeo, new THREE.LineBasicMaterial({ color: 0xffffff }));
-  arm.frustumCulled = false;
+  const arm = makeFatLine(MAX_TERMS + 1, 0xc9d1e3, { width: 2.5 });
   object3d.add(arm);
 
-  const traceGeo = new THREE.BufferGeometry();
-  traceGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(TRACE_POINTS * 3), 3));
-  const trace = new THREE.Line(traceGeo, new THREE.LineBasicMaterial({ color: 0xff4d6d }));
-  trace.frustumCulled = false;
+  const trace = makeFatLine(TRACE_POINTS, PALETTE.signal, { width: 4, glow: 1.6 });
   object3d.add(trace);
 
-  const connectorGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-  const connector = new THREE.Line(connectorGeo, new THREE.LineBasicMaterial({ color: 0x5a6275 }));
-  connector.frustumCulled = false;
+  const connector = makeFatLine(2, PALETTE.gray, { width: 1.5 });
   object3d.add(connector);
+
+  // Punta brillante del ultimo circulo: de ahi sale la curva roja.
+  const tip = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 16, 12),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(PALETTE.signal).multiplyScalar(3) }),
+  );
+  object3d.add(tip);
 
   // Onda cuadrada ideal como guia (dos periodos).
   const periodW = TRACE_POINTS * WAVE_DX * 0.5;
@@ -63,18 +63,15 @@ export function createFourierSeriesScene() {
   for (let p = 0; p < 2; p++) {
     const x0 = WAVE_X0 + p * periodW;
     ideal.push(
-      new THREE.Vector3(x0, AMP, -0.1),
-      new THREE.Vector3(x0 + periodW / 2, AMP, -0.1),
-      new THREE.Vector3(x0 + periodW / 2, -AMP, -0.1),
-      new THREE.Vector3(x0 + periodW, -AMP, -0.1),
+      x0, AMP, -0.1,
+      x0 + periodW / 2, AMP, -0.1,
+      x0 + periodW / 2, -AMP, -0.1,
+      x0 + periodW, -AMP, -0.1,
     );
   }
-  object3d.add(
-    new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(ideal),
-      new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.35 }),
-    ),
-  );
+  const idealLine = makeFatLine(ideal.length / 3, PALETTE.yellow, { width: 2, opacity: 0.35 });
+  updateFatLine(idealLine, ideal);
+  object3d.add(idealLine);
 
   let terms = DEFAULT_TERMS;
   let phase = 0;
@@ -143,22 +140,26 @@ export function createFourierSeriesScene() {
       armPositions[(i + 1) * 3 + 1] = y;
       armPositions[(i + 1) * 3 + 2] = 0;
     }
-    armGeo.setDrawRange(0, terms + 1);
-    armGeo.attributes.position.needsUpdate = true;
+    updateFatLine(arm, armPositions, terms + 1);
+    tip.position.set(x, y, 0.02);
 
     // La muestra mas nueva queda en WAVE_X0 y la traza se desplaza hacia la derecha.
     if (histCount < TRACE_POINTS) histCount++;
     history.copyWithin(1, 0, TRACE_POINTS - 1);
     history[0] = y;
-    const pos = traceGeo.attributes.position;
-    for (let i = 0; i < histCount; i++) pos.setXYZ(i, WAVE_X0 + i * WAVE_DX, history[i], 0);
-    traceGeo.setDrawRange(0, histCount);
-    pos.needsUpdate = true;
+    updateFatLine(
+      trace,
+      (out) => {
+        for (let i = 0; i < histCount; i++) {
+          out[i * 3] = WAVE_X0 + i * WAVE_DX;
+          out[i * 3 + 1] = history[i];
+          out[i * 3 + 2] = 0;
+        }
+      },
+      histCount,
+    );
 
-    const c = connectorGeo.attributes.position;
-    c.setXYZ(0, x, y, 0);
-    c.setXYZ(1, WAVE_X0, y, 0);
-    c.needsUpdate = true;
+    updateFatLine(connector, [x, y, 0, WAVE_X0, y, 0]);
   }
 
   return {

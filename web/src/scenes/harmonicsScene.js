@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { trigCoefficients, reconstruct } from "../fourierCoefficients.js";
 import { snrDb } from "../dsp/filters.js";
+import { PALETTE, createBaseScene, makeFatLine, updateFatLine, cssColor } from "./visualKit.js";
 
 const CAMERA_POSE = { position: [2.5, 0.6, 20], target: [2.5, 0.6, 0] };
 const WINDOW_SAMPLES = 2048; // potencia de 2: ventana de ~5.7 s a 360 Hz, sin relleno
@@ -10,18 +11,8 @@ const WIDTH = 12;
 const SWEEP_RATE = 12; // armonicos por segundo en la animacion
 const CONTENT_OFFSET_X = 2.5;
 const BAR_MAX_H = 1.3;
-const COLOR_A = 0x4dc3ff;
-const COLOR_B = 0xffa94d;
-
-function hex(c) {
-  return `#${c.toString(16).padStart(6, "0")}`;
-}
-
-function makeLine(n, color, opacity) {
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-  return new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity }));
-}
+const COLOR_A = PALETTE.spectrum;
+const COLOR_B = PALETTE.orange;
 
 function makeBars(color) {
   const mesh = new THREE.InstancedMesh(
@@ -35,8 +26,8 @@ function makeBars(color) {
 }
 
 export function createHarmonicsScene() {
-  const object3d = new THREE.Scene();
-  object3d.background = new THREE.Color(0x07090f);
+  // Las barras y la senal no usan luces ni rejilla; solo el fondo comun.
+  const object3d = createBaseScene({ grid: false, fog: false });
 
   const group = new THREE.Group();
   group.position.x = CONTENT_OFFSET_X;
@@ -45,8 +36,8 @@ export function createHarmonicsScene() {
   const signalGroup = new THREE.Group();
   signalGroup.position.set(0, 3.2, 0);
   group.add(signalGroup);
-  const original = makeLine(WINDOW_SAMPLES, 0x5a6275, 0.8);
-  const recon = makeLine(WINDOW_SAMPLES, 0xff4d6d, 1);
+  const original = makeFatLine(WINDOW_SAMPLES, PALETTE.gray, { width: 2.5, opacity: 0.8 });
+  const recon = makeFatLine(WINDOW_SAMPLES, PALETTE.signal, { width: 3, glow: 1.5 });
   recon.position.z = 0.05;
   signalGroup.add(original, recon);
 
@@ -54,15 +45,8 @@ export function createHarmonicsScene() {
   function chartGroup(y, color) {
     const g = new THREE.Group();
     g.position.set(0, y, 0);
-    const axis = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(-WIDTH / 2, 0, 0),
-        new THREE.Vector3(WIDTH / 2, 0, 0),
-      ]),
-      new THREE.LineBasicMaterial({ color }),
-    );
-    axis.material.transparent = true;
-    axis.material.opacity = 0.4;
+    const axis = makeFatLine(2, color, { width: 1.5, opacity: 0.4 });
+    updateFatLine(axis, [-WIDTH / 2, 0, 0, WIDTH / 2, 0, 0]);
     g.add(axis);
     const bars = makeBars(color);
     g.add(bars);
@@ -108,7 +92,7 @@ export function createHarmonicsScene() {
       dummy.updateMatrix();
       bars.setMatrixAt(n - 1, dummy.matrix);
       // Incluidos hasta N: color pleno; el resto, atenuado.
-      colorTmp.copy(bars.userData.color).multiplyScalar(n <= count ? 1 : 0.22);
+      colorTmp.copy(bars.userData.color).multiplyScalar(n <= count ? 1.3 : 0.22);
       bars.setColorAt(n - 1, colorTmp);
     }
     bars.instanceMatrix.needsUpdate = true;
@@ -116,11 +100,13 @@ export function createHarmonicsScene() {
   }
 
   function drawLine(line, data, scale) {
-    const pos = line.geometry.attributes.position;
-    for (let i = 0; i < data.length; i++) {
-      pos.setXYZ(i, (i / (data.length - 1) - 0.5) * WIDTH, data[i] * scale, 0);
-    }
-    pos.needsUpdate = true;
+    updateFatLine(line, (out) => {
+      for (let i = 0; i < data.length; i++) {
+        out[i * 3] = (i / (data.length - 1) - 0.5) * WIDTH;
+        out[i * 3 + 1] = data[i] * scale;
+        out[i * 3 + 2] = 0;
+      }
+    });
   }
 
   function fmt(v) {
@@ -229,14 +215,14 @@ export function createHarmonicsScene() {
     for (const [color, text] of [
       [COLOR_A, "aₙ (coeficientes de coseno)"],
       [COLOR_B, "bₙ (coeficientes de seno)"],
-      [0x5a6275, "ECG original"],
-      [0xff4d6d, "Reconstrucción con n armónicos"],
+      [PALETTE.gray, "ECG original"],
+      [PALETTE.signal, "Reconstrucción con n armónicos"],
     ]) {
       const item = document.createElement("div");
       item.className = "legend-item";
       const sw = document.createElement("span");
       sw.className = "legend-swatch";
-      sw.style.backgroundColor = hex(color);
+      sw.style.backgroundColor = cssColor(color);
       const label = document.createElement("span");
       label.textContent = text;
       item.append(sw, label);

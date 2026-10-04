@@ -1,20 +1,11 @@
 import * as THREE from "three";
+import { PALETTE, createBaseScene, makeFatLine, updateFatLine, disposeFatLine } from "./visualKit.js";
 
 const CAMERA_POSE = { position: [2.5, 2.5, 17], target: [2.5, 1, 0] };
 const WIDTH = 12;
 const CONTENT_OFFSET_X = 2.5;
 const REF_RR = 0.8; // s, centro vertical del tacograma
 const Y_SCALE = 5;
-
-function createBaseScene() {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x07090f);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-  const grid = new THREE.GridHelper(12, 24, 0x2a3350, 0x161b2b);
-  grid.position.y = -2;
-  scene.add(grid);
-  return scene;
-}
 
 const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : "—");
 const pct = (v) => `${(v * 100).toFixed(1)}%`;
@@ -53,7 +44,7 @@ function buildTable(analyses, activeName) {
 }
 
 export function createDiagnosisScene() {
-  const object3d = createBaseScene();
+  const object3d = createBaseScene({ fog: false });
   const group = new THREE.Group();
   group.position.x = CONTENT_OFFSET_X;
   object3d.add(group);
@@ -66,8 +57,12 @@ export function createDiagnosisScene() {
     if (!tachogram) return;
     group.remove(tachogram);
     tachogram.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material) o.material.dispose();
+      if (o.isLine2) {
+        disposeFatLine(o);
+      } else {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) o.material.dispose();
+      }
     });
     tachogram = null;
   }
@@ -80,34 +75,42 @@ export function createDiagnosisScene() {
     const toY = (rr) => (Math.min(Math.max(rr, 0.3), 1.6) - REF_RR) * Y_SCALE + 1; // recorta pausas largas
 
     // RR bruto del detector (tenue) y NN aceptado por el filtro de +-20% (brillante).
-    const raw = [];
-    for (let i = 1; i < a.peaks.length; i++) {
-      raw.push(new THREE.Vector3(toX(a.peaks[i] / a.fs), toY((a.peaks[i] - a.peaks[i - 1]) / a.fs), 0));
+    const rawCount = Math.max(a.peaks.length - 1, 0);
+    const raw = makeFatLine(Math.max(rawCount, 2), PALETTE.gray, { width: 2.5, opacity: 0.7 });
+    updateFatLine(
+      raw,
+      (out) => {
+        for (let i = 1; i < a.peaks.length; i++) {
+          const o = (i - 1) * 3;
+          out[o] = toX(a.peaks[i] / a.fs);
+          out[o + 1] = toY((a.peaks[i] - a.peaks[i - 1]) / a.fs);
+          out[o + 2] = 0;
+        }
+      },
+      rawCount,
+    );
+    tachogram.add(raw);
+
+    // Puntos NN: esferas (los Points de 1 px de mundo se perdian a esta distancia).
+    const nnCount = a.nnDetected.times.length;
+    const dots = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.075, 12, 8),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(PALETTE.spectrum).multiplyScalar(1.1) }),
+      Math.max(nnCount, 1),
+    );
+    dots.count = nnCount;
+    dots.frustumCulled = false;
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < nnCount; i++) {
+      m.makeTranslation(toX(a.nnDetected.times[i]), toY(a.nnDetected.intervals[i]), 0.05);
+      dots.setMatrixAt(i, m);
     }
-    tachogram.add(
-      new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(raw),
-        new THREE.LineBasicMaterial({ color: 0x5a6275, transparent: true, opacity: 0.7 }),
-      ),
-    );
+    dots.instanceMatrix.needsUpdate = true;
+    tachogram.add(dots);
 
-    const nn = a.nnDetected.times.map(
-      (t, i) => new THREE.Vector3(toX(t), toY(a.nnDetected.intervals[i]), 0.05),
-    );
-    tachogram.add(
-      new THREE.Points(
-        new THREE.BufferGeometry().setFromPoints(nn),
-        new THREE.PointsMaterial({ color: 0x4dc3ff, size: 0.1 }),
-      ),
-    );
-
-    const ref = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(-WIDTH / 2, toY(REF_RR), -0.05),
-        new THREE.Vector3(WIDTH / 2, toY(REF_RR), -0.05),
-      ]),
-      new THREE.LineDashedMaterial({ color: 0xffd166, dashSize: 0.15, gapSize: 0.1 }),
-    ).computeLineDistances();
+    const ref = makeFatLine(2, PALETTE.yellow, { width: 2, opacity: 0.9, dashed: true, dashSize: 0.15, gapSize: 0.1 });
+    updateFatLine(ref, [-WIDTH / 2, toY(REF_RR), -0.05, WIDTH / 2, toY(REF_RR), -0.05]);
+    ref.computeLineDistances();
     tachogram.add(ref);
     group.add(tachogram);
   }

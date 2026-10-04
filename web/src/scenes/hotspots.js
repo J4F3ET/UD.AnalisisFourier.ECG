@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { CONCEPTS, leadsTo, learningPath } from "../concepts.js";
 
 const BADGE_SIZE = 0.7;
+const HALO_SCALE = 2; // diametro del halo respecto del badge
 const CLICK_SLOP_PX = 5;
 
 function makeBadgeTexture() {
@@ -25,11 +26,32 @@ function makeBadgeTexture() {
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.fillText("?", size / 2, size / 2 + 4);
-  return new THREE.CanvasTexture(canvas);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+// Halo suave (degradado radial amarillo) detras del badge; solo decorativo.
+function makeHaloTexture() {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const c = canvas.getContext("2d");
+  const g = c.createRadialGradient(size / 2, size / 2, size * 0.18, size / 2, size / 2, size / 2);
+  g.addColorStop(0, "rgba(255, 209, 102, 0.4)");
+  g.addColorStop(0.5, "rgba(255, 209, 102, 0.13)");
+  g.addColorStop(1, "rgba(255, 209, 102, 0)");
+  c.fillStyle = g;
+  c.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 export function createHotspots({ canvas, camera, host = document.body }) {
   const texture = makeBadgeTexture();
+  const haloTexture = makeHaloTexture();
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const tmp = new THREE.Vector3();
@@ -132,6 +154,20 @@ export function createHotspots({ canvas, camera, host = document.body }) {
       sprite.renderOrder = 20;
       sprite.userData.concept = h.concept;
       sprite.userData.base = BADGE_SIZE;
+      // El halo es hijo del badge (hereda posicion y pulso); el raycast no lo ve
+      // porque pick() no recorre hijos.
+      const halo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: haloTexture,
+          transparent: true,
+          depthTest: false,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      halo.scale.set(HALO_SCALE, HALO_SCALE, 1);
+      halo.renderOrder = 19;
+      sprite.add(halo);
       scene.object3d.add(sprite);
       return sprite;
     });
