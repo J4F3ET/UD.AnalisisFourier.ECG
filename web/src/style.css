@@ -200,3 +200,7 @@ select {
 .diag-table th.active {
   color: var(--accent);
 }
+
+.diag-table tr.current td {
+  color: var(--accent);
+}

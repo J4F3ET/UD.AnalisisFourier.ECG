@@ -6,6 +6,7 @@ import { createFiltersScene } from "./scenes/filtersScene.js";
 import { createDiagnosisScene } from "./scenes/diagnosisScene.js";
 import { createHeartScene } from "./scenes/heartScene.js";
 import { createFourierSeriesScene } from "./scenes/fourierSeriesScene.js";
+import { createHarmonicsScene } from "./scenes/harmonicsScene.js";
 import { analyzeRecord } from "./analysis.js";
 
 const RECORD_NAMES = ["100", "208"];
@@ -68,6 +69,7 @@ const manager = createSceneManager({
 
 manager.add(createHeartScene());
 manager.add(createFourierSeriesScene());
+manager.add(createHarmonicsScene());
 manager.add(createNoiseScene());
 manager.add(createSpectrumScene());
 manager.add(createFiltersScene());
