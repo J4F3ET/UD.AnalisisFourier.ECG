@@ -15,6 +15,24 @@ export const CONCEPTS = {
       "Es cuántas veces por segundo se repite algo. Si algo se repite 2 veces por segundo, su frecuencia es 2 Hz (hertz). Tu corazón en reposo late cerca de 1.2 veces por segundo, es decir, 1.2 Hz.",
     requires: ["senal"],
   },
+  muestreo: {
+    title: "Muestreo (digitalizar el tiempo)",
+    simple:
+      "El corazón produce un voltaje continuo, que existe en cada instante. Un computador no puede guardar infinitos instantes, así que mide ese voltaje cada cierto tiempo fijo, como sacarle fotos a la señal. Cuántas fotos por segundo se toman es la frecuencia de muestreo: aquí, 360 por segundo.",
+    requires: ["senal", "frecuencia"],
+  },
+  cuantizacion: {
+    title: "Cuantización (digitalizar la altura)",
+    simple:
+      "Cada medida es un voltaje con infinitos decimales, y el computador solo guarda un número de dígitos limitado. Por eso se redondea al escalón más cercano. Con más bits hay más escalones y el redondeo es más fino: con 11 bits hay 2048 escalones.",
+    requires: ["muestreo"],
+  },
+  nyquist: {
+    title: "Regla de Nyquist",
+    simple:
+      "Para no perder una frecuencia hay que medir al menos el doble de rápido que ella. Con 360 muestras por segundo se pueden ver frecuencias hasta 180 Hz. Si mides más lento, una onda rápida se disfraza de una lenta que no existe.",
+    requires: ["muestreo", "seno"],
+  },
   ecg: {
     title: "ECG (electrocardiograma)",
     simple:

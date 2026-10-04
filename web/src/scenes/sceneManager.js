@@ -66,7 +66,7 @@ export function createSceneManager({
     controls.target.set(...scene.cameraPose.target);
 
     hotspots.setScene(scene);
-    scene.enter({ controlsEl, statsEl, actions });
+    scene.enter({ controlsEl, statsEl, actions, camera, controls });
     updateNavButtons(index);
   }
 
