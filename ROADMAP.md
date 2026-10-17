@@ -58,22 +58,25 @@ Fechas: pendientes hasta conocer la fecha de entrega.
 | ID | Tarea | Rol | Quién | Estado | Hecho cuando… |
 |---|---|---|---|---|---|
 | F3-1 | Sistema de escenas: navegación entre escenas, transiciones y panel de texto | VIS | | [x] | Se puede avanzar y retroceder |
-| F3-2 | **Escena 1** · Corazón o torso en 3D con electrodos y pulso que viaja | VIS | | [ ] | Modelo sincronizado con los latidos |
+| F3-2 | **Escena 1** · Corazón o torso en 3D con electrodos y pulso que viaja | VIS | | [x] | Modelo sincronizado con los latidos |
 | F3-3 | **Escena 2** · Señal con ruido y controles para cada tipo de ruido | VIS | | [x] | Usa F2-1 |
 | F3-4 | **Escena 3** · Espectro 3D con las bandas de cada ruido señaladas | VIS | | [x] | Evoluciona la escena base |
 | F3-5 | **Escena 4** · Activar los filtros y ver la señal y el espectro cambiar al mismo tiempo | VIS | | [x] | Usa F2-3 a F2-6 |
-| F3-6 | **Escena 5** · Diagnóstico: frecuencia cardiaca, HRV y comparación entre 100 y 208 | VIS | | [ ] | Usa F2-7 a F2-9 |
-| F3-7 | Serie de Fourier animada con círculos que dibujan un latido (introducción) | VIS | | [ ] | Ajustar el número de términos cambia el dibujo |
-| F3-8 | Rendimiento estable a 60 fps en la laptop que se usará al exponer | VIS | | [ ] | Medido con el monitor de rendimiento |
+| F3-6 | **Escena 5** · Diagnóstico: frecuencia cardiaca, HRV y comparación entre 100 y 208 | VIS | | [x] | Usa F2-7 a F2-9 |
+| F3-7 | Serie de Fourier animada con círculos (introducción; dibuja una onda cuadrada, no un latido) | VIS | | [x] | Ajustar el número de términos cambia el dibujo |
+| F3-8 | Rendimiento estable a 60 fps en la laptop que se usará al exponer | VIS | | [ ] | Medido con el monitor de rendimiento (probar también la calidad baja, tecla B) |
+| F3-9 | **Escena 0** · Plano gigante con todo el recorrido: muestreo, cuantización, Fourier, espectro y FC | VIS | | [x] | Deslizadores de fs, bits y armónicos |
+| F3-10 | Interludio de armónicos del ECG: coeficientes a₀, aₙ, bₙ y reconstrucción en vivo | VIS + DSP | | [x] | Pruebas en `fourierCoefficients.test.js` |
+| F3-11 | Etiquetas "?" con glosario de conceptos encadenados de lo básico a lo avanzado | VIS + TEO | | [x] | Pruebas en `concepts.test.js` |
 
 ## Fase 4 · Pulido
 
 | ID | Tarea | Rol | Quién | Estado |
 |---|---|---|---|---|
 | F4-1 | Textos explicativos por escena, revisados por TEO | TEO + VIS | | [ ] |
-| F4-2 | Identidad visual: paleta, tipografía e íconos | VIS | | [ ] |
+| F4-2 | Identidad visual: paleta, tipografía e íconos | VIS | | [~] |
 | F4-3 | Funciona en proyector: contraste y tamaño de letra | VIS | | [ ] |
-| F4-4 | Publicar la app (GitHub Pages o Netlify) | INT | | [ ] |
+| F4-4 | Publicar la app (GitHub Pages o Netlify) | INT | | [~] |
 
 ## Fase 5 · Exposición
 
@@ -108,7 +111,10 @@ Las fases F1, F2 y F3-1 pueden avanzar al mismo tiempo.
 
 ## Próximas tareas sugeridas
 
-1. **F0-6** Invitar al equipo como colaboradores en GitHub.
-2. **F1-1 a F1-4** Teoría base (TEO).
-3. **F2-1 y F2-3** Mezcla de ruido y filtro de 60 Hz (DSP).
-4. **F3-1** Sistema de escenas (VIS).
+1. **F1-1 a F1-8** Teoría e investigación (TEO): `docs/teoria.md` y `docs/investigacion.md` siguen como esqueletos.
+2. **F4-1** Revisar los textos de las escenas y del glosario de etiquetas "?" (`web/src/concepts.js`) con TEO.
+3. **F3-8** Medir los fps en la laptop de la exposición, con calidad normal y baja.
+4. **F4-3** Probar en el proyector: contraste y tamaño de letra.
+5. **F4-4** Decidir cómo publicar: GitHub Pages exige repositorio público (el workflow ya está listo); la alternativa es Netlify.
+6. **F0-6** Invitar al equipo como colaboradores en GitHub (faltan los usuarios).
+7. **F5** Guion, diapositivas, video de respaldo y ensayos.

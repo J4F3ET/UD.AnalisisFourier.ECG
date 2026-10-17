@@ -5,29 +5,11 @@ Análisis de Fourier aplicado al electrocardiograma (ECG). Aplicación web inter
 - Hoja de ruta y tareas: [ROADMAP.md](ROADMAP.md)
 - Teoría: [docs/teoria.md](docs/teoria.md)
 - Investigación de aplicaciones: [docs/investigacion.md](docs/investigacion.md)
+- Referencias: [docs/referencias.md](docs/referencias.md)
 
-## Estructura
+## Arranque rápido
 
-```
-data/                     Python: descarga y preparación de datos
-  export_records.py       Exporta registros de PhysioNet a web/public/data/
-  generate_fft_fixtures.py  Genera resultados de NumPy para probar la FFT
-web/                      Aplicación (Vite + Three.js)
-  public/data/            Registros ECG y ruido exportados (JSON)
-  src/dsp/                Matemáticas: FFT propia y sus pruebas
-  src/scenes/             Escenas 3D
-docs/                     Teoría, investigación y referencias
-```
-
-## Aplicación publicada
-
-https://j4f3et.github.io/UD.AnalisisFourier.ECG/ (se despliega solo con cada push a `main`, vía GitHub Actions).
-
-> La medición de 60 fps reales (F3-8) sigue pendiente y debe hacerse en la laptop de la exposición, no en este despliegue.
-
-## Ejecutar la aplicación
-
-Requiere Node.js 20 o superior.
+Requiere **Node.js 20.19 o superior** (o 22.12+). Compruébalo con `node -v`: con Node 20.0–20.18 Vite no arranca.
 
 ```bash
 cd web
@@ -35,7 +17,62 @@ npm install
 npm run dev
 ```
 
-Abrir http://localhost:5173.
+Abre http://localhost:5173. No hace falta Python ni descargar nada: los datos y el modelo 3D ya están en el repositorio.
+
+`npm install` solo se necesita la primera vez (o cuando cambie `package.json`). Para detener la app, `Ctrl + C` en la terminal.
+
+## Cómo se usa
+
+La app tiene 8 escenas. Se avanza con los botones **Anterior / Siguiente** del panel o con las flechas **← →** del teclado.
+
+| # | Escena | Qué muestra |
+|---|---|---|
+| 1 | Escena 0 · El camino completo | Plano gigante con todo el recorrido: corazón → muestreo → cuantización → Fourier → espectro → frecuencia cardiaca. Botones para volar a cada estación y deslizadores de muestras por segundo, bits y armónicos. |
+| 2 | Escena 1 · El corazón | Modelo anatómico que late con los latidos reales, torso, electrodos y cables. |
+| 3 | Interludio · Series de Fourier | Círculos que giran y suman ondas hasta formar una onda cuadrada. |
+| 4 | Interludio · Los armónicos del ECG | Coeficientes a₀, aₙ y bₙ de una ventana real del ECG y su reconstrucción en vivo. |
+| 5 | Escena 2 · La señal con ruido | Deslizadores para sumar ruido real (respiración, músculo, electrodos) y 60 Hz. |
+| 6 | Escena 3 · El espectro | Dónde vive cada ruido en el espectro. |
+| 7 | Escena 4 · Los filtros | Filtros que apagan zonas del espectro y la mejora medida en SNR. |
+| 8 | Escena 5 · El diagnóstico | Frecuencia cardiaca, HRV y comparación entre los registros 100 y 208. |
+
+- **Registro:** el selector del panel cambia entre el registro 100 (ritmo normal) y el 208 (arritmia).
+- **Cámara:** arrastra con el ratón para girar y usa la rueda para acercar.
+- **Etiquetas "?":** los círculos amarillos dentro de la escena abren una explicación simple del concepto, con enlaces a lo que hay que entender antes. `Esc` o clic en el vacío las cierra.
+- **Calidad baja:** si la computadora va lenta, pulsa **B** o abre http://localhost:5173/?calidad=baja. Apaga el resplandor y baja la resolución.
+
+## Solución de problemas
+
+| Síntoma | Causa y solución |
+|---|---|
+| `npm run dev` falla con un error de versión o de sintaxis | Node demasiado viejo. Instala Node 22 LTS. |
+| La app abre en 5174 u otro puerto | Ya había otra copia usando el 5173 y Vite eligió el siguiente libre. Usa la dirección que muestra la terminal, o cierra la otra copia. |
+| La página carga pero dice "No se encontró data/…json" | Faltan los datos. Comprueba que existe `web/public/data/` (viene en el repositorio) o regenera los datos (ver abajo). |
+| El corazón se ve como formas simples | No cargó `web/public/models/heart.glb`. La app sigue funcionando con un corazón de respaldo; revisa que el archivo exista (3.8 MB). |
+| Va lenta o entrecortada | Usa la calidad baja (tecla **B**). |
+| En la consola aparecen avisos `X4122 … double precision` | Son avisos del compilador de gráficos en algunas tarjetas (Windows). Son inofensivos. |
+
+## Compilar la versión final
+
+```bash
+cd web
+npm run build
+npm run preview
+```
+
+El build está configurado para GitHub Pages, con la base `/UD.AnalisisFourier.ECG/`. Por eso `npm run preview` la sirve en http://localhost:4173/UD.AnalisisFourier.ECG/ y **no** en la raíz: en http://localhost:4173/ se ve una página vacía.
+
+Para servir `web/dist/` desde otra ruta (por ejemplo la raíz de un servidor o una memoria USB), compila con rutas relativas:
+
+```bash
+npx vite build --base ./
+```
+
+### Publicación
+
+El workflow `.github/workflows/deploy.yml` despliega en GitHub Pages en cada push a `main`. **Hoy no publica nada**: el repositorio es privado y el plan gratuito de GitHub no permite Pages en repositorios privados, así que el paso de despliegue falla. Para la exposición, usa la versión local (`npm run dev` o `npm run preview`).
+
+> La medición de 60 fps reales (F3-8) sigue pendiente y debe hacerse en la laptop de la exposición.
 
 ## Pruebas
 
@@ -44,7 +81,23 @@ cd web
 npm test
 ```
 
-Comprueban que nuestra FFT da el mismo resultado que `numpy.fft.fft`.
+Son 53 pruebas (`node --test`, sin dependencias extra):
+
+- FFT propia contra `numpy.fft.fft`.
+- Ventana de Hann, mezcla de ruido, filtros espectrales y SNR (con datos sintéticos y reales).
+- Detector de latidos, frecuencia cardiaca y HRV.
+- Pipeline de la app, coeficientes de la serie de Fourier y el glosario de conceptos (sin requisitos rotos ni ciclos).
+
+## Validación cruzada con scipy (opcional)
+
+Compara los resultados de la app con una implementación independiente en Python. Requiere el entorno de Python de la sección siguiente.
+
+```bash
+node web/scripts/export_results.mjs
+python data/validate_dsp.py
+```
+
+Genera `data/results/js_results.json`, `py_results.json` y `validation_table.md` (30 comparaciones, todas dentro de tolerancia).
 
 ## Regenerar los datos (opcional)
 
@@ -52,10 +105,36 @@ Los JSON ya están en el repositorio. Solo hace falta repetir esto para cambiar 
 
 ```bash
 python -m venv .venv
+# Windows:
 .venv\Scripts\activate
+# macOS / Linux:
+source .venv/bin/activate
+
 pip install -r data/requirements.txt
 python data/export_records.py --seconds 300
 python data/generate_fft_fixtures.py
+```
+
+## Estructura
+
+```
+data/                       Python: datos y validación
+  export_records.py         Exporta registros de PhysioNet a web/public/data/
+  generate_fft_fixtures.py  Resultados de NumPy para probar la FFT
+  validate_dsp.py           Validación cruzada con scipy
+  results/                  Tablas y JSON de la validación
+web/                        Aplicación (Vite + Three.js)
+  public/data/              Registros ECG y ruido (JSON)
+  public/models/heart.glb   Modelo 3D del corazón
+  scripts/                  export_results.mjs (métricas para la validación)
+  src/dsp/                  Matemáticas: FFT, ventanas, ruido, filtros, latidos, HRV
+  src/pipeline.js           Mezcla de ruido + filtros + SNR para las escenas
+  src/analysis.js           Detector, FC y HRV por registro (con caché)
+  src/fourierCoefficients.js  Coeficientes a₀, aₙ, bₙ y reconstrucción
+  src/concepts.js           Glosario de las etiquetas "?"
+  src/scenes/               Escenas 3D, gestor de escenas y kit visual
+docs/                       Teoría, investigación y referencias
+plans/                      Planes y traspasos entre sesiones de trabajo
 ```
 
 ## Datos
