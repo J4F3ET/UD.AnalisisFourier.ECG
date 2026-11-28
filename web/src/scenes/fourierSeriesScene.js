@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { PALETTE, createBaseScene, makeFatLine, updateFatLine, instanceFatLine } from "./visualKit.js";
+import { createCheckpointCard } from "../math/checkpointCard.js";
+import { squareWaveTex, squareCoefTex, squarePartialSumTex } from "../math/formulas.js";
 
 const CAMERA_POSE = { position: [4, 0, 16], target: [4, 0, 0] };
 const MAX_TERMS = 20;
@@ -15,6 +17,15 @@ const AMP = 1.6; // semialtura de la onda cuadrada ideal
 function termFor(i) {
   const k = 2 * i + 1;
   return { k, radius: (4 * AMP) / (Math.PI * k) };
+}
+
+// Ficha: con `terms` círculos el armónico más alto es k = 2·terms − 1.
+// squarePartialSumTex(N, ...) suma los impares n <= N, así que N = 2·terms − 1.
+function comoSaleValue(terms) {
+  return {
+    text: "Con más términos la suma se parece más a la cuadrada; cerca de los saltos queda un pico de ~9 % (fenómeno de Gibbs).",
+    tex: squarePartialSumTex(2 * terms - 1, AMP),
+  };
 }
 
 function ringPositions() {
@@ -74,6 +85,7 @@ export function createFourierSeriesScene() {
   object3d.add(idealLine);
 
   let terms = DEFAULT_TERMS;
+  let card = null; // ficha de checkpoints; se recrea en cada enter()
   let phase = 0;
   const history = new Float32Array(TRACE_POINTS);
   let histCount = 0;
@@ -88,6 +100,24 @@ export function createFourierSeriesScene() {
   function enter(newCtx) {
     ctx = newCtx;
     ctx.controlsEl.replaceChildren();
+    card = createCheckpointCard({
+      senal: {
+        text: "Periódica: se repite igual cada T = 2π.",
+        tex: "f(t+2\\pi)=f(t)",
+      },
+      funcion: {
+        text: "La onda cuadrada: vale +1.6 media vuelta y −1.6 la otra media.",
+        tex: squareWaveTex(String(AMP)),
+      },
+      paraQue: {
+        text: "Es el ejemplo base: muestra que hasta una señal con saltos se arma sumando senos. Es la misma idea que usaremos con el ECG.",
+      },
+      queHacemos: {
+        text: "Calculamos sus coeficientes de Fourier con la integral de clase. Aquí A = 1.6, así que b₁ = 4·1.6/π ≈ 2.037, b₃ ≈ 0.679, b₅ ≈ 0.407.",
+        tex: squareCoefTex(),
+      },
+      comoSale: comoSaleValue(terms),
+    });
     const wrapper = document.createElement("div");
     wrapper.className = "control";
     const caption = document.createElement("span");
@@ -105,15 +135,17 @@ export function createFourierSeriesScene() {
       terms = Number(slider.value);
       valueEl.textContent = String(terms);
       histCount = 0;
+      if (card) card.update("comoSale", comoSaleValue(terms));
       renderStats();
     });
     wrapper.append(caption, slider, valueEl);
-    ctx.controlsEl.appendChild(wrapper);
+    ctx.controlsEl.append(card.el, wrapper);
     renderStats();
   }
 
   function exit() {
     ctx = null;
+    card = null;
   }
 
   function update(dt) {

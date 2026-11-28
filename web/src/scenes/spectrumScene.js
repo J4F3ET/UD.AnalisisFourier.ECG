@@ -75,6 +75,7 @@ export function createSpectrumScene() {
     { concept: "red60", position: [6.4, 3.7, 1.7] },
     ],
     cameraPose: CAMERA_POSE,
+    mobileShift: 0.15, // en celular: recentra lo que en escritorio queda a la derecha del panel
     enter,
     exit,
     update: (dt) => view.update(dt),

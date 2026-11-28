@@ -97,6 +97,7 @@ export function createSceneManager({
 
     camera.position.set(...scene.cameraPose.position);
     controls.target.set(...scene.cameraPose.target);
+    applyMobileFraming(canvas.clientWidth, canvas.clientHeight);
 
     hotspots.setScene(scene);
     scene.enter({ controlsEl, statsEl, actions, camera, controls });
@@ -151,6 +152,30 @@ export function createSceneManager({
     for (const scene of scenes) scene.setParams(params);
   }
 
+
+  // Celular en vertical: se conserva el ancho visible de una pantalla 16:10
+  // abriendo el campo vertical (si no, la escena se recorta a los lados) y, como el
+  // panel va abajo, se sube la vista. Las escenas que en escritorio dejan el
+  // contenido corrido a la derecha por el panel lateral declaran mobileShift (NDC)
+  // para recentrarlo.
+  const MOBILE_MAX_WIDTH = 760;
+  const REF_ASPECT = 1.6;
+  const BASE_FOV = 45;
+  function applyMobileFraming(w, h) {
+    const aspect = w / h;
+    camera.fov =
+      aspect >= REF_ASPECT
+        ? BASE_FOV
+        : Math.min(120, (2 * Math.atan(Math.tan((BASE_FOV * Math.PI) / 360) * (REF_ASPECT / aspect)) * 180) / Math.PI);
+    if (w <= MOBILE_MAX_WIDTH) {
+      const shift = current()?.mobileShift ?? 0;
+      camera.setViewOffset(w, h, (shift * w) / 2, 0.08 * h, w, h);
+    } else {
+      camera.clearViewOffset();
+    }
+    camera.updateProjectionMatrix();
+  }
+
   function resize() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -159,6 +184,7 @@ export function createSceneManager({
     composer.setPixelRatio(pixelRatioFor());
     composer.setSize(w, h);
     camera.aspect = w / h;
+    applyMobileFraming(w, h);
     camera.updateProjectionMatrix();
     setFatLineResolution(w, h);
   }

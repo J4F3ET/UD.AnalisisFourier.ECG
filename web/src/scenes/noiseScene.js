@@ -104,6 +104,7 @@ export function createNoiseScene() {
     { concept: "espectro", position: [-1.0, 0.8, 2] },
     ],
     cameraPose: CAMERA_POSE,
+    mobileShift: 0.25, // en celular: recentra lo que en escritorio queda a la derecha del panel
     enter,
     exit,
     update: (dt) => view.update(dt),

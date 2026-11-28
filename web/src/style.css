@@ -24,6 +24,7 @@ body {
   display: block;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   transition: opacity 250ms;
 }
 
@@ -311,4 +312,125 @@ select {
   margin-top: 6px;
   color: var(--muted);
   font-size: 0.7rem;
+}
+
+/* Boton para plegar el panel */
+.panel-toggle {
+  float: right;
+  margin: -4px -4px 0 8px;
+  padding: 4px 10px;
+  background: #1a1f2e;
+  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+/* Panel plegado: solo escena actual y navegacion */
+.panel.collapsed > :not(.panel-toggle):not(#scene-counter):not(#scene-title):not(.nav-buttons) {
+  display: none;
+}
+
+.panel.collapsed #scene-counter {
+  margin-top: 0;
+}
+
+.panel.collapsed #scene-title {
+  margin-bottom: 10px;
+}
+
+/* Celular: el panel pasa a ser una hoja inferior */
+@media (max-width: 760px) {
+  .panel {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 55dvh;
+    padding: 12px 14px;
+    border-radius: 14px;
+  }
+
+  .panel h1 {
+    font-size: 1rem;
+  }
+
+  .nav-buttons button,
+  .panel-toggle {
+    min-height: 40px;
+  }
+
+  .scene-controls button {
+    min-height: 36px;
+  }
+
+  .concept-card {
+    max-height: 45dvh;
+  }
+}
+
+/* Checkpoints del proyecto (tarjeta con formulas KaTeX) */
+.checkpoint-card {
+  margin-bottom: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 10px;
+  color: var(--text);
+}
+
+.checkpoint-card .cp-title {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.cp-item {
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cp-item:first-of-type,
+.cp-title + .cp-item {
+  border-top: none;
+  padding-top: 2px;
+}
+
+.cp-item h4 {
+  margin: 0 0 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #ffd166;
+}
+
+.cp-item p {
+  margin: 0 0 4px;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.cp-tex {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
+.cp-tex .katex {
+  font-size: 1.0em;
+  color: var(--text);
+}
+
+.cp-tex .katex-display {
+  margin: 4px 0;
+}
+
+@media (max-width: 760px) {
+  .cp-tex .katex {
+    font-size: 0.92em;
+  }
 }

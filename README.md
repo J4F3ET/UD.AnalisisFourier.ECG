@@ -4,6 +4,8 @@ Análisis de Fourier aplicado al electrocardiograma (ECG). Aplicación web inter
 
 - Hoja de ruta y tareas: [ROADMAP.md](ROADMAP.md)
 - Teoría: [docs/teoria.md](docs/teoria.md)
+- Video del proyecto (speech): [docs/speech-video.md](docs/speech-video.md) · Guion de checkpoints: [docs/guion-checkpoints.md](docs/guion-checkpoints.md)
+- Informe teoría del curso vs app: [docs/Informe_teoria_curso_vs_app.pdf](docs/Informe_teoria_curso_vs_app.pdf)
 - Investigación de aplicaciones: [docs/investigacion.md](docs/investigacion.md)
 - Referencias: [docs/referencias.md](docs/referencias.md)
 
@@ -23,7 +25,7 @@ Abre http://localhost:5173. No hace falta Python ni descargar nada: los datos y 
 
 ## Cómo se usa
 
-La app tiene 8 escenas. Se avanza con los botones **Anterior / Siguiente** del panel o con las flechas **← →** del teclado.
+La app tiene 9 escenas. Se avanza con los botones **Anterior / Siguiente** del panel o con las flechas **← →** del teclado.
 
 | # | Escena | Qué muestra |
 |---|---|---|
@@ -31,14 +33,17 @@ La app tiene 8 escenas. Se avanza con los botones **Anterior / Siguiente** del p
 | 2 | Escena 1 · El corazón | Modelo anatómico que late con los latidos reales, torso, electrodos y cables. |
 | 3 | Interludio · Series de Fourier | Círculos que giran y suman ondas hasta formar una onda cuadrada. |
 | 4 | Interludio · Los armónicos del ECG | Coeficientes a₀, aₙ y bₙ de una ventana real del ECG y su reconstrucción en vivo. |
-| 5 | Escena 2 · La señal con ruido | Deslizadores para sumar ruido real (respiración, músculo, electrodos) y 60 Hz. |
-| 6 | Escena 3 · El espectro | Dónde vive cada ruido en el espectro. |
-| 7 | Escena 4 · Los filtros | Filtros que apagan zonas del espectro y la mejora medida en SNR. |
-| 8 | Escena 5 · El diagnóstico | Frecuencia cardiaca, HRV y comparación entre los registros 100 y 208. |
+| 5 | La transformada: una señal no periódica | Un latido aislado (no se repite) y su transformada F(ω), con la señal reconstruida hasta ω_max. Modo «ejemplo de clase» con e^{-5t}u(t) → 1/(5+iω) y tabla clase vs app. |
+| 6 | Escena 2 · La señal con ruido | Deslizadores para sumar ruido real (respiración, músculo, electrodos) y 60 Hz. |
+| 7 | Escena 3 · El espectro | Dónde vive cada ruido en el espectro. |
+| 8 | Escena 4 · Los filtros | Filtros que apagan zonas del espectro y la mejora medida en SNR. |
+| 9 | Escena 5 · El diagnóstico | Frecuencia cardiaca, HRV y comparación entre los registros 100 y 208. |
 
 - **Registro:** el selector del panel cambia entre el registro 100 (ritmo normal) y el 208 (arritmia).
 - **Cámara:** arrastra con el ratón para girar y usa la rueda para acercar.
 - **Etiquetas "?":** los círculos amarillos dentro de la escena abren una explicación simple del concepto, con enlaces a lo que hay que entender antes. `Esc` o clic en el vacío las cierra.
+- **Fichas de checkpoints:** las escenas de serie, transformada y filtros muestran en el panel la ficha que pidió el profesor (Señal · Qué función es · Para qué sirve · Qué le hacemos · Cómo sale la señal), con las fórmulas escritas en LaTeX (KaTeX, funciona sin internet). Guion para exponerla: [docs/guion-checkpoints.md](docs/guion-checkpoints.md).
+- **Celular:** el panel es una hoja inferior plegable ("Ver detalles").
 - **Calidad baja:** si la computadora va lenta, pulsa **B** o abre http://localhost:5173/?calidad=baja. Apaga el resplandor y baja la resolución.
 
 ## Solución de problemas
@@ -68,6 +73,21 @@ Para servir `web/dist/` desde otra ruta (por ejemplo la raíz de un servidor o u
 npx vite build --base ./
 ```
 
+### Despliegue en la intranet (LXC 103)
+
+La app corre en un contenedor del Proxmox de casa (`192.168.1.20`, y por Tailscale en `100.121.142.40` / `fourier-ecg.tail5afc32.ts.net`). Se despliega sin cortes con dos puertos:
+
+- **80**: versión pública. **8080**: la otra versión (la nueva antes de publicarla, o la anterior para volver atrás).
+
+```bash
+bash deploy/deploy-lxc.sh             # compila, sube a :8080, verifica y publica en :80
+bash deploy/deploy-lxc.sh --stage     # solo sube a :8080 para revisarla
+bash deploy/deploy-lxc.sh --promote   # publica lo que está en :8080
+bash deploy/deploy-lxc.sh --rollback  # vuelve a la versión anterior
+```
+
+El cambio es un intercambio atómico de enlaces y una recarga suave de nginx: las visitas en curso no se cortan.
+
 ### Publicación
 
 El workflow `.github/workflows/deploy.yml` despliega en GitHub Pages en cada push a `main`. **Hoy no publica nada**: el repositorio es privado y el plan gratuito de GitHub no permite Pages en repositorios privados, así que el paso de despliegue falla. Para la exposición, usa la versión local (`npm run dev` o `npm run preview`).
@@ -81,12 +101,13 @@ cd web
 npm test
 ```
 
-Son 53 pruebas (`node --test`, sin dependencias extra):
+Son 77 pruebas (`node --test`, sin dependencias extra):
 
 - FFT propia contra `numpy.fft.fft`.
 - Ventana de Hann, mezcla de ruido, filtros espectrales y SNR (con datos sintéticos y reales).
 - Detector de latidos, frecuencia cardiaca y HRV.
 - Pipeline de la app, coeficientes de la serie de Fourier y el glosario de conceptos (sin requisitos rotos ni ciclos).
+- Transformada continua aproximada (reproduce los valores de clase de e^{-5t}u(t) y del pulso), latido aislado y fórmulas LaTeX.
 
 ## Validación cruzada con scipy (opcional)
 

@@ -610,6 +610,7 @@ export function createWorldScene() {
       hs("rr", -4.8, 4.2, "beats"),
     ],
     cameraPose: OVERVIEW,
+    mobileShift: 0.25, // en celular: recentra lo que en escritorio queda a la derecha del panel
     enter,
     exit,
     update,

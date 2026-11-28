@@ -1,7 +1,35 @@
 import { createBaseScene } from "./visualKit.js";
 import { createSignalSpectrumView } from "./signalSpectrumScene.js";
+import { createCheckpointCard } from "../math/checkpointCard.js";
+import { filterTex } from "../math/formulas.js";
 
 const CAMERA_POSE = { position: [0, 3, 16], target: [0, 0.5, 0] };
+
+const CHECKPOINTS = {
+  senal: {
+    text: "El ECG con ruido (respiración, músculo, electrodos y 60 Hz de la red eléctrica).",
+  },
+  funcion: {
+    text: "x(t): el ECG medido 360 veces por segundo, más el ruido que activaste en la escena anterior.",
+    tex: "x(t)=s(t)+r(t)",
+  },
+  paraQue: {
+    text: "Limpiar la señal para que el médico (y el detector de latidos) vea bien cada latido.",
+  },
+  queHacemos: {
+    text: "Pasamos al espectro con la transformada, apagamos las frecuencias del ruido multiplicando por H(f) y volvemos.",
+    tex: [
+      filterTex(),
+      "H(f)=\\begin{cases}0 & \\text{zona que se quita}\\\\ 1 & \\text{zona que se conserva}\\end{cases}",
+    ],
+  },
+};
+
+const COMO_SALE_TEX = "\\mathrm{SNR}_{dB}=10\\log_{10}\\frac{P_s}{P_r}";
+const COMO_SALE_GENERIC =
+  "Al terminar, la señal filtrada se compara con el ECG limpio y el SNR dice cuánto mejora.";
+const COMO_SALE_SIN_RUIDO =
+  "Activa ruido en la escena anterior y enciende un filtro para ver cuánto mejora la señal (SNR en dB).";
 
 const CHECKBOXES = [
   { name: "notch", label: "Quitar 60 Hz" },
@@ -19,7 +47,7 @@ function formatStatsLines(stats) {
   );
 }
 
-function formatSnrLine(snr) {
+function snrValues(snr) {
   const fmt = (v) => (Number.isFinite(v) ? v.toFixed(1) : "∞");
   const { before, after } = snr;
   let improvement;
@@ -32,7 +60,34 @@ function formatSnrLine(snr) {
   } else {
     improvement = (after - before).toFixed(1);
   }
-  return `SNR: antes ${fmt(before)} dB · después ${fmt(after)} dB · mejora ${improvement} dB`;
+  return { before: fmt(before), after: fmt(after), improvement };
+}
+
+function formatSnrLine(snr) {
+  const v = snrValues(snr);
+  return `SNR: antes ${v.before} dB · después ${v.after} dB · mejora ${v.improvement} dB`;
+}
+
+function hayRuido(controls) {
+  return Object.values(controls.gains).some((g) => Number(g) > 0);
+}
+
+function hayFiltro(controls) {
+  return CHECKBOXES.some(({ name }) => !!controls.filters[name]);
+}
+
+function comoSaleData(params) {
+  if (!params) return { text: COMO_SALE_GENERIC, tex: COMO_SALE_TEX };
+  if (!hayRuido(params.controls)) return { text: COMO_SALE_SIN_RUIDO, tex: COMO_SALE_TEX };
+  const { before, after } = params.snr;
+  if (!hayFiltro(params.controls) || !Number.isFinite(before) || !Number.isFinite(after)) {
+    return { text: COMO_SALE_GENERIC, tex: COMO_SALE_TEX };
+  }
+  const v = snrValues(params.snr);
+  return {
+    text: `Con los filtros activos, el SNR pasa de ${v.before} dB a ${v.after} dB (mejora ${v.improvement} dB).`,
+    tex: COMO_SALE_TEX,
+  };
 }
 
 export function createFiltersScene() {
@@ -44,6 +99,7 @@ export function createFiltersScene() {
   let params = null;
   let stats = null;
   const checkboxEls = {};
+  const card = createCheckpointCard({ ...CHECKPOINTS, comoSale: comoSaleData(null) });
 
   function renderStats() {
     if (!ctx) return;
@@ -70,7 +126,7 @@ export function createFiltersScene() {
 
   function enter(newCtx) {
     ctx = newCtx;
-    ctx.controlsEl.replaceChildren();
+    ctx.controlsEl.replaceChildren(card.el);
     for (const { name, label } of CHECKBOXES) {
       const wrapper = document.createElement("label");
       wrapper.className = "check";
@@ -101,6 +157,7 @@ export function createFiltersScene() {
   function setParams(nextParams) {
     params = nextParams;
     view.setSignal(params.filtered, params.record.fs, params.noisy);
+    card.update("comoSale", comoSaleData(params));
     if (ctx) {
       syncCheckboxes();
       renderStats();
@@ -118,6 +175,7 @@ export function createFiltersScene() {
     { concept: "snr", position: [6.4, -1.2, 2] },
     ],
     cameraPose: CAMERA_POSE,
+    mobileShift: 0.3, // en celular: recentra lo que en escritorio queda a la derecha del panel
     enter,
     exit,
     update: (dt) => view.update(dt),

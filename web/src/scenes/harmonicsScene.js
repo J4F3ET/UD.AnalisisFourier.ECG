@@ -2,6 +2,15 @@ import * as THREE from "three";
 import { trigCoefficients, reconstruct } from "../fourierCoefficients.js";
 import { snrDb } from "../dsp/filters.js";
 import { PALETTE, createBaseScene, makeFatLine, updateFatLine, cssColor } from "./visualKit.js";
+import { createCheckpointCard } from "../math/checkpointCard.js";
+import {
+  seriesTex,
+  coefTex,
+  discreteCoefTex,
+  periodicTex,
+  sampledTex,
+  partialSumTex,
+} from "../math/formulas.js";
 
 const CAMERA_POSE = { position: [2.5, 0.6, 20], target: [2.5, 0.6, 0] };
 const WINDOW_SAMPLES = 2048; // potencia de 2: ventana de ~5.7 s a 360 Hz, sin relleno
@@ -79,8 +88,48 @@ export function createHarmonicsScene() {
   let animEl = null;
   let tableBody = null;
   let valueEl = null;
+  let card = null; // ficha de checkpoints; se recrea en cada enter()
 
   const barX = (n) => ((n - 0.5) / SHOWN - 0.5) * WIDTH;
+
+  // Valores de la ficha. T = WINDOW_SAMPLES / fs; N de la suma = `count`.
+  function senalValue() {
+    const T = WINDOW_SAMPLES / fs;
+    return {
+      text: `La tratamos como periódica: suponemos que esta ventana de ${T.toFixed(2)} s se repite.`,
+      tex: periodicTex(T),
+    };
+  }
+
+  function funcionValue() {
+    return {
+      text: `No tiene fórmula: es el ECG real, medido ${fs} veces por segundo.`,
+      tex: sampledTex(fs),
+    };
+  }
+
+  function comoSaleValue() {
+    if (!coefs) return { text: "Sin coeficientes todavía." };
+    return {
+      text: "Arriba ves esta suma dibujada: con pocos armónicos sale suave; con muchos, recupera el latido.",
+      tex: partialSumTex(count, coefs.a, coefs.b, 2),
+    };
+  }
+
+  function cardValues() {
+    return {
+      senal: senalValue(),
+      funcion: funcionValue(),
+      paraQue: {
+        text: "Descomponer el latido en armónicos: los primeros dan la forma lenta y la frecuencia cardiaca; los altos, los picos del QRS.",
+      },
+      queHacemos: {
+        text: "La integral se calcula como suma sobre las muestras (Δt = T/N): por eso aparece 2/N.",
+        tex: [seriesTex(), coefTex(), discreteCoefTex()],
+      },
+      comoSale: comoSaleValue(),
+    };
+  }
 
   function drawBars(bars, arr, scale) {
     const w = (WIDTH / SHOWN) * 0.7;
@@ -154,6 +203,7 @@ export function createHarmonicsScene() {
     cursor.visible = count > 0 && count <= SHOWN;
     renderTable();
     renderStats();
+    if (card) card.update("comoSale", comoSaleValue());
   }
 
   function setCount(n) {
@@ -170,12 +220,17 @@ export function createHarmonicsScene() {
     ref = Float64Array.from(src.subarray ? src.subarray(0, WINDOW_SAMPLES) : src.slice(0, WINDOW_SAMPLES));
     coefs = trigCoefficients(ref);
     drawLine(original, ref, 1.2);
+    if (card) {
+      card.update("senal", senalValue());
+      card.update("funcion", funcionValue());
+    }
     update_();
   }
 
   function enter(newCtx) {
     ctx = newCtx;
     ctx.controlsEl.replaceChildren();
+    card = createCheckpointCard(cardValues());
 
     const wrapper = document.createElement("div");
     wrapper.className = "control";
@@ -239,13 +294,14 @@ export function createHarmonicsScene() {
     }
     tableBody = table.createTBody();
 
-    ctx.controlsEl.append(wrapper, animWrap, legend, table);
+    ctx.controlsEl.append(card.el, wrapper, animWrap, legend, table);
     update_();
   }
 
   function exit() {
     ctx = null;
     sliderEl = animEl = tableBody = valueEl = null;
+    card = null;
     animating = false;
   }
 
@@ -277,6 +333,7 @@ export function createHarmonicsScene() {
     { concept: "gibbs", position: [9.2, 3.7, 0] },
     ],
     cameraPose: CAMERA_POSE,
+    mobileShift: 0.1, // en celular: recentra lo que en escritorio queda a la derecha del panel
     enter,
     exit,
     update,

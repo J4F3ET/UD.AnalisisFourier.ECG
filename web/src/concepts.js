@@ -165,6 +165,24 @@ export const CONCEPTS = {
       "Si tratas la lista de intervalos RR como una señal, también tiene espectro. LF es la fuerza de sus variaciones lentas (0.04–0.15 Hz) y HF de las rápidas (0.15–0.4 Hz). Su cociente LF/HF se usa para comparar el balance del sistema nervioso.",
     requires: ["hrv", "espectro"],
   },
+  "senal-no-periodica": {
+    title: "Señal no periódica",
+    simple:
+      "Es una señal que ocurre una sola vez, como un latido aislado, y no se repite. La serie de Fourier necesita un periodo que se repite, así que para estas señales usamos la transformada.",
+    requires: ["fourier", "senal"],
+  },
+  transformada: {
+    title: "Transformada de Fourier: F(ω)",
+    simple:
+      "Es la receta de Fourier para una señal que no se repite. F(ω) dice cuánto pesa cada frecuencia ω en la señal, y se dibuja como un espectro. Su módulo |F(ω)| es la altura de cada barra.",
+    requires: ["senal-no-periodica", "espectro"],
+  },
+  "transformada-inversa": {
+    title: "Cómo vuelve la señal",
+    simple:
+      "La transformada inversa hace el camino de vuelta: suma las frecuencias de F(ω) y reconstruye la señal en el tiempo. Si solo usamos las frecuencias hasta un límite, la señal sale más suave.",
+    requires: ["transformada"],
+  },
 };
 
 export function leadsTo(id) {

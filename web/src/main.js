@@ -7,6 +7,7 @@ import { createDiagnosisScene } from "./scenes/diagnosisScene.js";
 import { createHeartScene } from "./scenes/heartScene.js";
 import { createFourierSeriesScene } from "./scenes/fourierSeriesScene.js";
 import { createHarmonicsScene } from "./scenes/harmonicsScene.js";
+import { createTransformScene } from "./scenes/transformScene.js";
 import { createWorldScene } from "./scenes/worldScene.js";
 import { analyzeRecord } from "./analysis.js";
 
@@ -72,6 +73,7 @@ manager.add(createWorldScene());
 manager.add(createHeartScene());
 manager.add(createFourierSeriesScene());
 manager.add(createHarmonicsScene());
+manager.add(createTransformScene());
 manager.add(createNoiseScene());
 manager.add(createSpectrumScene());
 manager.add(createFiltersScene());
@@ -125,6 +127,19 @@ async function rebuild() {
 }
 
 recordSelect.addEventListener("change", () => actions.setRecord(recordSelect.value));
+
+// En celular el panel es una hoja inferior plegable; empieza plegada para dejar ver la escena.
+const panelEl = document.getElementById("panel");
+const panelToggle = document.getElementById("panel-toggle");
+const mobileQuery = window.matchMedia("(max-width: 760px)");
+function setPanelCollapsed(collapsed) {
+  panelEl.classList.toggle("collapsed", collapsed);
+  panelToggle.setAttribute("aria-expanded", String(!collapsed));
+  panelToggle.textContent = collapsed ? "Ver detalles ▴" : "Ocultar ▾";
+}
+panelToggle.addEventListener("click", () => setPanelCollapsed(!panelEl.classList.contains("collapsed")));
+mobileQuery.addEventListener("change", (e) => setPanelCollapsed(e.matches));
+setPanelCollapsed(mobileQuery.matches);
 
 async function start() {
   try {

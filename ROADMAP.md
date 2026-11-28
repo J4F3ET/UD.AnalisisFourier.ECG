@@ -28,8 +28,8 @@ Fechas: pendientes hasta conocer la fecha de entrega.
 
 | ID | Tarea | Rol | Quién | Estado | Hecho cuando… |
 |---|---|---|---|---|---|
-| F1-1 | Serie de Fourier: definición, coeficientes y ejemplo de onda cuadrada | TEO | | [ ] | Sección en `docs/teoria.md` con fórmulas |
-| F1-2 | Transformada continua y discreta | TEO | | [ ] | Sección con fórmulas y su interpretación |
+| F1-1 | Serie de Fourier: definición, coeficientes y ejemplo de onda cuadrada | TEO | | [x] | Sección en `docs/teoria.md` con fórmulas |
+| F1-2 | Transformada continua y discreta | TEO | | [x] | Sección con fórmulas y su interpretación |
 | F1-3 | FFT: por qué es O(N log N) y cómo funciona la inversión de bits | TEO + DSP | | [ ] | Explicación ligada a `fft.js` |
 | F1-4 | Muestreo, Nyquist, resolución en frecuencia y aliasing | TEO | | [ ] | Ejemplo con fs = 360 Hz |
 | F1-5 | Ventanas y fuga espectral | TEO | | [ ] | Comparación entre ventana rectangular y Hann |
@@ -67,6 +67,8 @@ Fechas: pendientes hasta conocer la fecha de entrega.
 | F3-8 | Rendimiento estable a 60 fps en la laptop que se usará al exponer | VIS | | [ ] | Medido con el monitor de rendimiento (probar también la calidad baja, tecla B) |
 | F3-9 | **Escena 0** · Plano gigante con todo el recorrido: muestreo, cuantización, Fourier, espectro y FC | VIS | | [x] | Deslizadores de fs, bits y armónicos |
 | F3-10 | Interludio de armónicos del ECG: coeficientes a₀, aₙ, bₙ y reconstrucción en vivo | VIS + DSP | | [x] | Pruebas en `fourierCoefficients.test.js` |
+| F3-12 | Escena de la transformada: latido aislado (no periódico) y ejemplo de clase e^{-5t}u(t) | VIS + DSP | | [x] | Pruebas en `fourierTransform.test.js` y `beat.test.js` |
+| F3-13 | Fichas de checkpoints del profesor con fórmulas en LaTeX (serie, armónicos, transformada, filtros) | VIS + TEO | | [x] | Pruebas en `math/formulas.test.js` |
 | F3-11 | Etiquetas "?" con glosario de conceptos encadenados de lo básico a lo avanzado | VIS + TEO | | [x] | Pruebas en `concepts.test.js` |
 
 ## Fase 4 · Pulido
@@ -76,7 +78,7 @@ Fechas: pendientes hasta conocer la fecha de entrega.
 | F4-1 | Textos explicativos por escena, revisados por TEO | TEO + VIS | | [ ] |
 | F4-2 | Identidad visual: paleta, tipografía e íconos | VIS | | [~] |
 | F4-3 | Funciona en proyector: contraste y tamaño de letra | VIS | | [ ] |
-| F4-4 | Publicar la app (GitHub Pages o Netlify) | INT | | [~] |
+| F4-4 | Publicar la app en la intranet (LXC 103 + Tailscale, despliegue sin cortes) | INT | | [x] |
 
 ## Fase 5 · Exposición
 
@@ -111,10 +113,10 @@ Las fases F1, F2 y F3-1 pueden avanzar al mismo tiempo.
 
 ## Próximas tareas sugeridas
 
-1. **F1-1 a F1-8** Teoría e investigación (TEO): `docs/teoria.md` y `docs/investigacion.md` siguen como esqueletos.
+1. **Entrega 2–3 dic:** ensayar con `docs/guion-checkpoints.md`. Falta en teoría F1-3 a F1-8 (`docs/teoria.md` tiene llenas las secciones 1, 2 y 6).
 2. **F4-1** Revisar los textos de las escenas y del glosario de etiquetas "?" (`web/src/concepts.js`) con TEO.
 3. **F3-8** Medir los fps en la laptop de la exposición, con calidad normal y baja.
 4. **F4-3** Probar en el proyector: contraste y tamaño de letra.
-5. **F4-4** Decidir cómo publicar: GitHub Pages exige repositorio público (el workflow ya está listo); la alternativa es Netlify.
+5. **F4-4** Hecho en la intranet (LXC 103 + Tailscale). Publicar en internet (GitHub Pages exige repo público, o Netlify) queda opcional.
 6. **F0-6** Invitar al equipo como colaboradores en GitHub (faltan los usuarios).
 7. **F5** Guion, diapositivas, video de respaldo y ensayos.
