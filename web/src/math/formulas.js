@@ -37,7 +37,7 @@ export function squareCoefTex() {
  * primeros términos con su coeficiente. Como máximo 3 términos.
  */
 export function squarePartialSumTex(N, A = "A") {
-  const general = String.raw`S_{${N}}(t)=\frac{4A}{\pi}\sum_{n\ \text{impar}}^{${N}}\frac{\operatorname{sen}(nt)}{n}`;
+  const general = String.raw`S_{${N}}(t)&=\frac{4A}{\pi}\sum_{n\ \text{impar}}^{${N}}\frac{\operatorname{sen}(nt)}{n}`;
   const odds = [];
   for (let n = 1; n <= N; n += 2) odds.push(n);
   const shown = odds.slice(0, 3);
@@ -102,7 +102,14 @@ export function partialSumTex(N, a, b, k = 2) {
     terms.push(signedTerm(b[n] ?? 0, String.raw`\operatorname{sen}(${arg})`));
   }
   const more = N > k ? String.raw`+\cdots` : "";
-  return [String.raw`S_{${N}}(t)=${head}`, ...terms, more].filter(Boolean).join(" ");
+  // Un renglon por armonico, alineados en el "=", para que quepa en el panel.
+  const rows = [String.raw`S_{${N}}(t)&=${head}`];
+  for (let i = 0; i < terms.length; i += 2) {
+    const last = i + 2 >= terms.length;
+    rows.push(String.raw`&\quad ${terms[i]} ${terms[i + 1]}${last && more ? ` ${more}` : ""}`);
+  }
+  if (terms.length === 0 && more) rows.push(String.raw`&\quad ${more}`);
+  return String.raw`\begin{aligned} ${rows.join(" \\\\ ")} \end{aligned}`;
 }
 
 /** Transformada de Fourier. */

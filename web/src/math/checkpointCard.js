@@ -19,6 +19,7 @@ function fillBlock(block, { text, tex } = {}) {
   // Quita lo anterior y deja solo el <h4>.
   const h4 = block.querySelector("h4");
   while (block.lastChild && block.lastChild !== h4) {
+    fitObserver?.unobserve(block.lastChild);
     block.removeChild(block.lastChild);
   }
 
@@ -33,7 +34,48 @@ function fillBlock(block, { text, tex } = {}) {
     div.className = "cp-tex";
     renderTex(div, t, { display: true });
     block.appendChild(div);
+    fitObserver?.observe(div);
   }
+}
+
+// Encoge cada formula hasta que quepa a lo ancho del panel (minimo 62 %), para
+// que no quede cortada; el scroll horizontal queda solo como ultimo recurso.
+const MIN_SCALE = 0.62;
+function fitTex(div) {
+  const katexEl = div.querySelector(".katex-display > .katex, .katex");
+  if (!katexEl || div.clientWidth === 0) return;
+  katexEl.style.fontSize = "";
+  // Ancho real de la formula (la caja de KaTeX ocupa todo el renglon). Margen del
+  // 3 %: las correcciones de cursiva de KaTeX sobresalen 1–2 px y harian aparecer
+  // una barra de desplazamiento casi vacia.
+  let left = Infinity;
+  let right = -Infinity;
+  for (const b of katexEl.querySelectorAll(".base")) {
+    const r = b.getBoundingClientRect();
+    left = Math.min(left, r.left);
+    right = Math.max(right, r.right);
+  }
+  const width = Math.max(right - left, div.scrollWidth > div.clientWidth ? div.scrollWidth : 0);
+  const overflow = width / (div.clientWidth * 0.97);
+  if (overflow > 1) {
+    // Tamano base en em respecto al contenedor (1.0 en escritorio, 0.92 en celular).
+    const baseEm = parseFloat(getComputedStyle(katexEl).fontSize) / parseFloat(getComputedStyle(div).fontSize);
+    katexEl.style.fontSize = `${(baseEm * Math.max(MIN_SCALE, 1 / overflow)).toFixed(3)}em`;
+  }
+}
+const fitObserver =
+  typeof ResizeObserver === "undefined"
+    ? null
+    : new ResizeObserver((entries) => {
+        for (const e of entries) fitTex(e.target);
+      });
+
+// Las fuentes de KaTeX cargan despues del primer dibujo y cambian el ancho de las
+// formulas sin cambiar el del contenedor: al terminar de cargar se reajustan todas.
+if (typeof document !== "undefined" && document.fonts) {
+  const refitAll = () => document.querySelectorAll(".cp-tex").forEach(fitTex);
+  document.fonts.addEventListener?.("loadingdone", refitAll);
+  document.fonts.ready.then(refitAll);
 }
 
 /**

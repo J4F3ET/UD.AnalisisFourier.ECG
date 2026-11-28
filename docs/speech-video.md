@@ -20,6 +20,23 @@ Requisitos del profesor y dónde se cumplen:
 | Qué le hacemos (serie o transformada) | 3, 4, 5, 7 |
 | Cómo sale la señal | 3, 4, 5, 7 |
 
+**Diapositivas:** [docs/diapositivas/diapositivas.html](diapositivas/diapositivas.html). Se abren con doble clic en el navegador, se ponen a pantalla completa con F11 y se avanza con las flechas. También hay un PDF en [docs/diapositivas/diapositivas.pdf](diapositivas/diapositivas.pdf).
+
+Una buena forma de armar el video es mostrar la diapositiva mientras empieza la voz del bloque y luego pasar a la app. Esta tabla dice qué diapositiva va con cada bloque:
+
+| Bloque | Diapositivas |
+|---|---|
+| 1. Presentación y problema | 1 (portada), 2 (el problema), 3 (checkpoints) |
+| 2. De dónde sale la señal | solo la app |
+| 3. Onda cuadrada | 4 |
+| 4. ECG periódico | 5 |
+| 5. Transformada | 6 (latido aislado), 7 (comprobación con la clase) |
+| 6. Ruido y espectro | 2 de nuevo, o solo la app |
+| 7. Filtros | 8 |
+| 8. Cierre | 9 (diagnóstico), 10 (conclusiones), 11 (créditos) |
+
+Para regenerarlas después de cambiar textos o nombres: `node docs/diapositivas/build.mjs`.
+
 ---
 
 ## Bloque 1. Presentación y problema (0:00 – 0:50)
